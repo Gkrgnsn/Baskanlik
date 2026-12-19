@@ -3,9 +3,9 @@ const dbGet = async p => (await fetch(`${DB_BASE}/${p}.json`)).json();
 const dbPut = async (p, d) => (await fetch(`${DB_BASE}/${p}.json`, {method:"PUT", body:JSON.stringify(d)})).json();
 const dbPatch = async (p, d) => (await fetch(`${DB_BASE}/${p}.json`, {method:"PATCH", body:JSON.stringify(d)})).json();
 
-let room = localStorage.getItem('fk_r14') || '';
-let user = localStorage.getItem('fk_u14') || '';
-let data = null, timer = null;
+let room = localStorage.getItem('fk_r15') || '';
+let user = localStorage.getItem('fk_u15') || '';
+let data = null, timer = null, subTab = 'A';
 const $ = id => document.getElementById(id);
 const getC = id => COACHES.find(c=>c.id===id) || COACHES[0];
 
@@ -18,7 +18,7 @@ $('loginBtn').onclick = async () => {
   if (!r || !u || !pw) return alert("Oda kodu, kullanıcı adı ve şifre gerekli!");
   $('loginBtn').disabled = true; $('errBox').innerText = "Hesap kontrol ediliyor...";
   try {
-    let snap = await dbGet(`rooms_v14/${r}`);
+    let snap = await dbGet(`rooms_v15/${r}`);
     if (!snap) {
       const teamsObj = {};
       PRESET_TEAMS.forEach(t => {
@@ -29,8 +29,12 @@ $('loginBtn').onclick = async () => {
           squad:buildSquad(t), ready:true, played:0, won:0, drawn:0, lost:0, gf:0, ga:0, pts:0
         };
       });
-      snap = { week:1, hostUser:u, users:{[u]:{pass:pw, teamId:null}}, teams:teamsObj, news:[`🎉 ${r} Süper Ligi 12 takımla kuruldu!`] };
-      await dbPut(`rooms_v14/${r}`, snap);
+      snap = {
+        week:1, hostUser:u, users:{[u]:{pass:pw, teamId:null}},
+        teams:teamsObj, market:genMarket(),
+        news:[`🎉 ${r} Süper Ligi 12 kulüp ve 288 prosedürel futbolcuyla kuruldu!`]
+      };
+      await dbPut(`rooms_v15/${r}`, snap);
     } else {
       const users = snap.users || {};
       if (users[u]) {
@@ -39,10 +43,10 @@ $('loginBtn').onclick = async () => {
           $('loginBtn').disabled = false; return;
         }
       } else {
-        await dbPut(`rooms_v14/${r}/users/${u}`, {pass:pw, teamId:null});
+        await dbPut(`rooms_v15/${r}/users/${u}`, {pass:pw, teamId:null});
       }
     }
-    localStorage.setItem('fk_r14', r); localStorage.setItem('fk_u14', u);
+    localStorage.setItem('fk_r15', r); localStorage.setItem('fk_u15', u);
     room = r; user = u; startSync(r);
   } catch (e) {
     $('errBox').innerText = "Bağlantı hatası: " + e.message;
@@ -51,7 +55,7 @@ $('loginBtn').onclick = async () => {
 };
 
 async function refresh() {
-  const d = await dbGet(`rooms_v14/${room}`);
+  const d = await dbGet(`rooms_v15/${room}`);
   if (d) { data = d; render(); }
 }
 
@@ -63,9 +67,12 @@ function startSync(r) {
 }
 
 const getPower = t => {
-  if (!t?.squad?.length) return 60;
-  const top11 = [...t.squad].sort((a,b)=>b.ovr-a.ovr).slice(0,11);
-  return Math.round(top11.reduce((s,p)=>s+p.ovr,0) / top11.length);
+  const aTeam = (t?.squad || []).filter(p => p.tier === 'A');
+  if (!aTeam.length) return 60;
+  const coach = getC(t.coachId);
+  const scored = aTeam.map(p => ({ ...p, eff: p.ovr + getCoachRel(coach, p).score }))
+                      .sort((a,b) => b.eff - a.eff).slice(0,11);
+  return Math.round(scored.reduce((s,p) => s + p.eff, 0) / scored.length);
 };
 
 function cash(t) {
