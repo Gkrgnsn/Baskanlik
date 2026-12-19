@@ -8,7 +8,7 @@ const COACHES = [
 ];
 
 const STAFFS = [
-  {k:"scout",t:"🕵️ Baş Scout (İstihbarat)",d:"Transfer pazarındaki oyuncuların gizli karakterlerini ve sözleşme detaylarını açığa çıkarır, fiyatı %8 düşürür.",c:4},
+  {k:"scout",t:"🕵️ Baş Scout (İstihbarat)",d:"Transfer pazarındaki oyuncuların gizli karakterlerini açığa çıkarır ve fiyatı %8 düşürür.",c:4},
   {k:"finance",t:"💰 Finans Müdürü",d:"Haftalık sponsorluk gelirini seviye başı +0.8 M€ artırır.",c:4},
   {k:"medical",t:"🩺 Sağlık Ekibi",d:"Sakatlık sürelerini kısaltır ve maçlarda +1 istikrar sağlar.",c:3.5},
   {k:"youth",t:"🌱 Altyapı Direktörü",d:"U19 Akademi ve Rezerv oyuncuların haftalık gelişim hızını katlar.",c:3.5}
@@ -48,9 +48,11 @@ function genPlayer(tier, minOvr, maxOvr, minAge, maxAge, currentWeek=1) {
     id: "p_" + Math.random().toString(36).substr(2,7),
     name: `${fn} ${ln}`, pos, age, ovr, pot, tier, pers,
     contract, joined, wage, form: 0, injury: 0,
+    goals: 0, assists: 0, awards: [],
     val: +((ovr * 0.13) + (pot - ovr)*0.18).toFixed(1)
   };
 }
+
 function getCoachRel(coach, p) {
   if (!coach || !p) return { label:"😐 Nötr", cls:"bdg", score:0 };
   if ((p.pers === "Hovarda" || p.pers === "Egoist") && coach.strict >= 4) return { label:"😡 Sevmiyor", cls:"bdg bg-r", score:-2 };
