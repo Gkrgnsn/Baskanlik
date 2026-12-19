@@ -79,7 +79,7 @@ function render() {
 
   // TRANSFER PAZARI (SCOUT SEVİYESİNE GÖRE GİZLİ KARAKTER)
   const disc = 1 - ((st.scout - 1) * 0.08);
-  $('pitchBox').innerHTML = renderPitch(me, mc);
+    if ($('pitchBox') && typeof renderPitch === 'function') $('pitchBox').innerHTML = renderPitch(me, mc);
   $('scoutHint').innerText = `Scout Sv.${st.scout}: ${st.scout >= 3 ? 'Oyuncuların gizli karakterleri ve potansiyelleri açık!' : 'Karakterleri görmek için Scout seviyesini 3 yap!'}`;
   $('marketList').innerHTML = (data.market || []).map((m, idx) => {
     const pCost = +(m.val * disc).toFixed(1);
