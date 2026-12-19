@@ -1,3 +1,11 @@
+window.setSubTab = t => {
+  subTab = t;
+  ['A','RES','U19'].forEach(x => {
+    $('sub'+x).className = (x === t) ? 'btn r-btn' : 'btn r-btn b-sec';
+  });
+  render();
+};
+
 function render() {
   if (!data?.users?.[user]) return;
   const myTeamId = data.users[user].teamId;
@@ -25,7 +33,7 @@ function render() {
   $('sBud').innerText = me.budget.toFixed(1)+'M'; $('sBud').style.color = me.budget < 0 ? 'var(--red)' : 'var(--grn)';
   $('sPow').innerText = pow; $('sMor').innerText = '%'+me.morale; $('sStd').innerText = (me.stadium/1000)+'B';
 
-  // BAŞKANLIK İKİLEMİ KARTI
+  // ACİL BAŞKANLIK KARARI
   const dilBox = $('dilemmaBox');
   if (me.activeDilemma) {
     const d = DILEMMAS.find(x => x.id === me.activeDilemma);
@@ -33,50 +41,65 @@ function render() {
       dilBox.classList.remove('hid');
       dilBox.innerHTML = `<div style="font-weight:800;color:var(--wrn);font-size:14px;margin-bottom:4px">⚡ ACİL BAŞKANLIK KARARI</div>
         <div style="font-weight:700;font-size:13.5px;margin-bottom:4px">${d.title}</div>
-        <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px">${d.text}</div>
+        <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px">${d.getDesc(me)}</div>
         <div class="g2">
-          <button class="btn" style="margin:0;font-size:11.5px" ${me.ready?'disabled':''} onclick="resolveDil(true)">✅ ${d.yesText}</button>
-          <button class="btn b-red" style="margin:0;font-size:11.5px" ${me.ready?'disabled':''} onclick="resolveDil(false)">❌ ${d.noText}</button>
+          <button class="btn" style="margin:0;font-size:11px" ${me.ready?'disabled':''} onclick="resolveDil(true)">✅ ${d.yesText}</button>
+          <button class="btn b-red" style="margin:0;font-size:11px" ${me.ready?'disabled':''} onclick="resolveDil(false)">❌ ${d.noText}</button>
         </div>`;
     } else dilBox.classList.add('hid');
   } else dilBox.classList.add('hid');
 
-  // SPONSORLUK KUTUSU
+  // SOYUNMA ODASI & İSTİHBARAT RAPORU
+  $('intelBox').innerHTML = `<h3>📋 Haftalık İstihbarat & Soyunma Odası</h3><div style="font-size:12px;color:#cbd5e1;line-height:1.45">${buildIntelReport(me)}</div>`;
+
+  // SPONSORLUK & BANKA
   const spBox = $('sponsorBox');
   if (!me.sponsor) {
-    spBox.innerHTML = `<h3>🤝 Ana Forma Sponsoru Seç (Peşin Nakit)</h3>
-      <p style="font-size:11px;color:var(--mut);margin-bottom:8px">Sezonluk sponsorunu seçerek kasaya anında nakit sokabilirsin.</p>` +
+    spBox.innerHTML = `<h3>🤝 Ana Forma Sponsoru (Peşin Nakit)</h3>` +
       SPONSORS.map(s => `<div class="row"><div><b>${s.name}</b><div style="font-size:11px;color:var(--mut)">${s.desc}</div></div>
       <button class="btn r-btn b-blu" ${me.ready?'disabled':''} onclick="signSponsor('${s.id}')">+${s.advance} M€</button></div>`).join('');
   } else {
     const sp = SPONSORS.find(x => x.id === me.sponsor);
-    spBox.innerHTML = `<h3>🤝 Aktif Sponsor: <span style="color:var(--blu)">${sp ? sp.name : ''}</span></h3>
-      <div style="font-size:11.5px;color:var(--mut)">${sp ? sp.desc : ''}</div>`;
+    spBox.innerHTML = `<h3>🤝 Aktif Sponsor: <span style="color:var(--blu)">${sp ? sp.name : ''}</span></h3><div style="font-size:11px;color:var(--mut)">${sp ? sp.desc : ''}</div>`;
   }
 
-  // BANKA & KAYYUM KUTUSU
   const lw = me.loanWeeks || 0;
   $('bankBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
-    <div><b>🏦 Kulüp Bankası & Mali Denetim</b><div style="font-size:11px;color:var(--mut)">${lw > 0 ? `Aktif Kredi: Kalan ${lw} hafta (Haftalık -2.2 M€ taksit)` : 'Kasa -20 M€ altına düşerse kayyum atanır (-6 Puan)!'}</div></div>
+    <div><b>🏦 Kulüp Bankası</b><div style="font-size:11px;color:var(--mut)">${lw > 0 ? `Kalan ${lw} hafta (-2.2 M€/hf)` : 'Kasa -20 M€ altı = Kayyum (-6 Puan)'}</div></div>
     <button class="btn r-btn b-wrn" ${(lw > 0 || me.ready)?'disabled':''} onclick="takeLoan()">${lw > 0 ? 'Borçlu' : '+15 M€ Kredi'}</button>
   </div>`;
 
   $('bStd').disabled = me.budget<8||me.ready; $('bFac').disabled = me.budget<10||me.ready;
   $('selTck').value = me.ticket||'normal'; $('selTck').disabled = me.ready;
-  $('bRdy').innerText = me.ready ? '⏳ Bekleniyor (İptal Et)' : '✅ Hamlelerim Tamam (Hazırım)';
+  $('bRdy').innerText = me.ready ? '⏳ Bekleniyor (İptal Et)' : '✅ Kararlarım Tamam (Hazırım)';
   $('bRdy').className = me.ready ? 'btn b-sec' : 'btn b-wrn';
   const humans = Object.values(data.teams).filter(t=>!t.isBot);
   $('rdyTxt').innerText = `Hazır Başkanlar: ${humans.filter(x=>x.ready).length} / ${humans.length}`;
   $('bSim').classList.toggle('hid', data.hostUser !== user);
 
+  // TRANSFER PAZARI (SCOUT SEVİYESİNE GÖRE GİZLİ KARAKTER)
   const disc = 1 - ((st.scout - 1) * 0.08);
-  $('marketList').innerHTML = MARKET_POOL.map((m, idx) => {
-    const pCost = +(m.price * disc).toFixed(1), owned = (me.squad||[]).some(x=>x.name===m.name);
-    return `<div class="row"><div><b>${m.name}</b> <span class="bdg bg-b">${m.pos} • ${m.ovr}</span><div style="font-size:11px;color:var(--mut)">Değer: ${pCost} M€</div></div><button class="btn r-btn" ${owned||me.budget<pCost||me.ready?'disabled':''} onclick="buyPl(${idx},${pCost})">${owned?'Kadroda':pCost+' M€'}</button></div>`;
+  $('scoutHint').innerText = `Scout Sv.${st.scout}: ${st.scout >= 3 ? 'Oyuncuların gizli karakterleri ve potansiyelleri açık!' : 'Karakterleri görmek için Scout seviyesini 3 yap!'}`;
+  $('marketList').innerHTML = (data.market || []).map((m, idx) => {
+    const pCost = +(m.val * disc).toFixed(1);
+    const persTxt = st.scout >= 3 ? `<span class="bdg bg-p">${m.pers}</span> <span class="bdg">Pot:${m.pot}</span>` : `<span class="bdg">❓ Karakter Gizli</span>`;
+    return `<div class="row"><div><b>${m.name}</b> <span class="bdg bg-b">${m.pos} • ${m.ovr}</span> <span style="font-size:10px;color:var(--mut)">(${m.age}y)</span><div style="margin-top:3px">${persTxt}</div></div>
+    <button class="btn r-btn" ${me.budget<pCost||me.ready?'disabled':''} onclick="buyPl(${idx},${pCost})">${pCost} M€</button></div>`;
   }).join('');
 
-  $('squadList').innerHTML = (me.squad||[]).map((p, idx) => `<div class="row"><div><b>${p.name}</b> <span class="bdg">${p.pos} • ${p.ovr}</span></div><button class="btn r-btn b-red" ${(me.squad.length<=11||me.ready)?'disabled':''} onclick="sellPl(${idx})">Sat (+${p.val}M)</button></div>`).join('');
+  // KADRO SEKMELERİ (A TAKIM / REZERV / U19)
+  const filteredSq = (me.squad || []).map((p, origIdx) => ({...p, origIdx})).filter(p => p.tier === subTab);
+  const aCount = (me.squad || []).filter(p => p.tier === 'A').length;
+  $('squadList').innerHTML = filteredSq.map(p => {
+    const rel = getCoachRel(mc, p);
+    const actBtn = subTab === 'A'
+      ? `<button class="btn r-btn b-red" ${(aCount<=11||me.ready)?'disabled':''} onclick="sellPl(${p.origIdx})">Sat +${p.val}M</button>`
+      : `<button class="btn r-btn b-blu" ${me.ready?'disabled':''} onclick="promotePl(${p.origIdx})">A Takıma Al</button>`;
+    return `<div class="row"><div><b>${p.name}</b> <span class="bdg">${p.pos} • ${p.ovr}</span> <span style="font-size:10px;color:var(--mut)">(${p.age}y • Pot:${p.pot})</span>
+      <div style="margin-top:3px"><span class="bdg bg-p">${p.pers}</span> <span class="${rel.cls}">${rel.label}</span></div></div>${actBtn}</div>`;
+  }).join('') || '<div style="font-size:12px;color:var(--mut);padding:8px 0">Bu kategoride oyuncu kalmadı.</div>';
 
+  // HOCA, EKİP VE LİG
   const tr = me.trust ?? 75;
   $('curC').innerHTML = `<div class="cbox" style="border-color:var(--grn)"><div style="display:flex;justify-content:space-between"><b>${mc.name}</b><span class="bdg bg-w">Maaş: ${mc.sal}M€</span></div><div style="font-size:11.5px;color:var(--blu);margin:2px 0">${mc.style} • ${mc.trait}</div><div style="font-size:11.5px;color:#cbd5e1;margin:4px 0">${mc.desc}</div><span class="bdg bg-b">Hücum ${mc.atk>=0?'+'+mc.atk:mc.atk}</span> <span class="bdg bg-g">Savunma ${mc.def>=0?'+'+mc.def:mc.def}</span> <span class="bdg bg-r">Tazminat ${mc.sev}M€</span><div style="font-size:11px;margin-top:8px;display:flex;justify-content:space-between"><span>Yönetim Güveni</span><span>%${tr}</span></div><div class="bar"><div class="fill" style="width:${tr}%;background:${tr<40?'var(--red)':'var(--grn)'}"></div></div></div>`;
 
@@ -97,10 +120,10 @@ function render() {
 window.pickTeam = async tid => {
   const t = data.teams[tid]; if (t.owner) return alert("Bu kulüp alındı!");
   const randDil = DILEMMAS[Math.floor(Math.random()*DILEMMAS.length)].id;
-  await dbPatch(`rooms_v14/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false, activeDilemma:randDil });
-  await dbPatch(`rooms_v14/${room}/users/${user}`, { teamId:tid });
+  await dbPatch(`rooms_v15/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false, activeDilemma:randDil });
+  await dbPatch(`rooms_v15/${room}/users/${user}`, { teamId:tid });
   const n = data.news || []; n.unshift(`✍️ ${user}, ${t.name} kulübünün yeni başkanı oldu! (Kasa: ${t.budget} M€)`);
-  await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
+  await dbPatch(`rooms_v15/${room}`, { news:n.slice(0,35) }); refresh();
 };
 
 const myTid = () => data.users[user].teamId;
@@ -111,55 +134,67 @@ window.resolveDil = async isYes => {
   if (!d) return;
   const msg = isYes ? d.applyYes(me) : d.applyNo(me);
   me.activeDilemma = null;
-  await dbPatch(`rooms_v14/${room}/teams/${me.id}`, me);
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`, me);
   const n = data.news || []; n.unshift(`⚡ KARAR: ${msg}`);
-  await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
+  await dbPatch(`rooms_v15/${room}`, { news:n.slice(0,35) }); refresh();
 };
 
 window.signSponsor = async spId => {
   const me = data.teams[myTid()], sp = SPONSORS.find(x => x.id === spId);
   if (!sp || me.sponsor) return;
-  await dbPatch(`rooms_v14/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), sponsor:sp.id });
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), sponsor:sp.id });
   const n = data.news || []; n.unshift(`🤝 SPONSORLUK: ${me.name}, ${sp.name} ile anlaştı (+${sp.advance} M€ peşin)!`);
-  await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
+  await dbPatch(`rooms_v15/${room}`, { news:n.slice(0,35) }); refresh();
 };
 
 window.takeLoan = async () => {
   const me = data.teams[myTid()];
   if ((me.loanWeeks || 0) > 0) return;
-  await dbPatch(`rooms_v14/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
-  const n = data.news || []; n.unshift(`🏦 KREDİ: ${me.name} bankadan 15 M€ acil kredi çekti (8 hafta boyunca -2.2 M€ taksit).`);
-  await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
+  const n = data.news || []; n.unshift(`🏦 KREDİ: ${me.name} bankadan 15 M€ acil kredi çekti (8 hafta -2.2 M€ taksit).`);
+  await dbPatch(`rooms_v15/${room}`, { news:n.slice(0,35) }); refresh();
 };
 
-$('bStd').onclick = async () => { const me=data.teams[myTid()]; if(me.budget>=8){ await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{budget:+(me.budget-8).toFixed(1),stadium:me.stadium+5000}); refresh(); } };
+window.promotePl = async idx => {
+  const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
+  const p = me.squad[idx]; if (!p) return;
+  p.tier = 'A';
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`, { squad: me.squad });
+  const n = data.news || []; n.unshift(`⬆️ ALTYAPI TERFİSİ: ${me.name}, genç oyuncu ${p.name} (${p.ovr}) ile A Takım sözleşmesi imzaladı!`);
+  await dbPatch(`rooms_v15/${room}`, { news:n.slice(0,35) }); refresh();
+};
+
+$('bStd').onclick = async () => { const me=data.teams[myTid()]; if(me.budget>=8){ await dbPatch(`rooms_v15/${room}/teams/${me.id}`,{budget:+(me.budget-8).toFixed(1),stadium:me.stadium+5000}); refresh(); } };
 $('bFac').onclick = async () => {
   const me=data.teams[myTid()]; if(me.budget<10) return;
-  const sq = me.squad.map(p=>({...p, ovr:Math.min(95,p.ovr+1), val:+((p.ovr+1)*0.14).toFixed(1)}));
-  await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{budget:+(me.budget-10).toFixed(1),squad:sq,trust:Math.min(100,(me.trust??75)+5)}); refresh();
+  const sq = me.squad.map(p=>({...p, ovr:Math.min(p.pot||95,p.ovr+1), val:+((p.ovr+1)*0.14).toFixed(1)}));
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`,{budget:+(me.budget-10).toFixed(1),squad:sq,trust:Math.min(100,(me.trust??75)+5)}); refresh();
 };
 window.buyPl = async (idx, cost) => {
-  const me=data.teams[myTid()], m=MARKET_POOL[idx]; if(me.budget<cost) return;
-  const sq = [...me.squad, {id:"pl_"+Date.now(), name:m.name, pos:m.pos, ovr:m.ovr, val:+(m.ovr*0.14).toFixed(1)}];
-  await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{budget:+(me.budget-cost).toFixed(1),squad:sq,morale:Math.min(100,me.morale+6)});
+  const me=data.teams[myTid()], m=(data.market||[])[idx]; if(!m || me.budget<cost) return;
+  const newPl = {...m, tier:'A', id:"pl_"+Date.now()};
+  const sq = [...me.squad, newPl];
+  const newMkt = data.market.filter((_,i)=>i!==idx);
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`,{budget:+(me.budget-cost).toFixed(1),squad:sq,morale:Math.min(100,me.morale+5)});
   const n=data.news||[]; n.unshift(`🚨 TRANSFER: ${me.name}, ${m.name} (${m.ovr}) ile sözleşme imzaladı!`);
-  await dbPatch(`rooms_v14/${room}`,{news:n.slice(0,30)}); refresh();
+  await dbPatch(`rooms_v15/${room}`,{market:newMkt, news:n.slice(0,35)}); refresh();
 };
 window.sellPl = async idx => {
-  const me=data.teams[myTid()]; if(me.squad.length<=11) return;
+  const me=data.teams[myTid()], aCount=(me.squad||[]).filter(p=>p.tier==='A').length;
+  if(aCount<=11) return;
   const pl = me.squad[idx], sq = me.squad.filter((_,i)=>i!==idx);
-  await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{budget:+(me.budget+pl.val).toFixed(1),squad:sq,morale:Math.max(20,me.morale-2)}); refresh();
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`,{budget:+(me.budget+pl.val).toFixed(1),squad:sq,morale:Math.max(20,me.morale-2)}); refresh();
 };
 window.hireC = async cid => {
   const me=data.teams[myTid()], oc=getC(me.coachId), nc=getC(cid), tot=+(nc.fee+oc.sev).toFixed(1);
   if(me.budget<tot) return;
-  await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{budget:+(me.budget-tot).toFixed(1),coachId:cid,trust:80});
+  await dbPatch(`rooms_v15/${room}/teams/${me.id}`,{budget:+(me.budget-tot).toFixed(1),coachId:cid,trust:80});
   const n=data.news||[]; n.unshift(`👔 HOCA DEĞİŞİMİ: ${me.name}, ${nc.name} (${nc.style}) ile anlaştı!`);
-  await dbPatch(`rooms_v14/${room}`,{news:n.slice(0,30)}); refresh();
+  await dbPatch(`rooms_v15/${room}`,{news:n.slice(0,35)}); refresh();
 };
-window.upS = async (k,cst) => { const me=data.teams[myTid()], st={...(me.staff||{scout:1,finance:1,medical:1,youth:1})}; if(me.budget>=cst&&st[k]<5){st[k]++; await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),staff:st}); refresh();} };
-$('selTck').onchange = async () => { await dbPatch(`rooms_v14/${room}/teams/${myTid()}`,{ticket:$('selTck').value}); refresh(); };
-$('bRdy').onclick = async () => { const me=data.teams[myTid()]; await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{ready:!me.ready}); refresh(); };
+window.upS = async (k,cst) => { const me=data.teams[myTid()], st={...(me.staff||{scout:1,finance:1,medical:1,youth:1})}; if(me.budget>=cst&&st[k]<5){st[k]++; await dbPatch(`rooms_v15/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),staff:st}); refresh();} };
+$('selTck').onchange = async () => { await dbPatch(`rooms_v15/${room}/teams/${myTid()}`,{ticket:$('selTck').value}); refresh(); };
+$('bRdy').onclick = async () => { const me=data.teams[myTid()]; await dbPatch(`rooms_v15/${room}/teams/${me.id}`,{ready:!me.ready}); refresh(); };
 
 $('bSim').onclick = async () => {
   const teams = JSON.parse(JSON.stringify(data.teams)), keys = Object.keys(teams);
@@ -180,17 +215,29 @@ $('bSim').onclick = async () => {
   const sortedNow = Object.values(teams).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
 
   keys.forEach(k=>{
-    const t=teams[k], c=getC(t.coachId);
+    const t=teams[k], c=getC(t.coachId), st=t.staff||{scout:1,finance:1,medical:1,youth:1};
     if(t.ticket==='low') t.morale=Math.min(100,t.morale+3);
     if(t.ticket==='high') t.morale=Math.max(15,t.morale-4);
     t.morale=Math.max(15,Math.min(100,t.morale+c.mor));
-    if(c.id==='c5' && t.squad?.length){ t.squad[0].ovr = Math.min(95, t.squad[0].ovr+1); }
+
+    // ALTYAPI & REZERV GELİŞİMİ
+    (t.squad||[]).forEach(p => {
+      if ((p.tier === 'U19' || p.tier === 'RES') && p.ovr < p.pot) {
+        if (Math.random() < (0.25 + st.youth * 0.12 + (c.id==='c5'?0.2:0))) p.ovr += 1;
+      }
+    });
+
+    // HOVARDA OYUNCU GECE HAYATI OLAYI
+    const hov = (t.squad||[]).find(p => p.pers === 'Hovarda');
+    if (!t.isBot && hov && Math.random() < 0.25) {
+      t.morale = Math.max(15, t.morale - 4);
+      logs.push(`🍾 MAGAZİN: ${t.name} oyuncusu ${hov.name} gece kulübü çıkışında görüntülendi (-%4 Moral).`);
+    }
 
     let loanPay = 0;
     if ((t.loanWeeks || 0) > 0) { loanPay = 2.2; t.loanWeeks -= 1; }
     t.budget = +(t.budget + cash(t) - loanPay).toFixed(1);
 
-    // 10. HAFTA SPONSORLUK DENETİMİ
     if (nextWeek === 11 && t.sponsor && !t.sponsorChecked) {
       const sp = SPONSORS.find(x => x.id === t.sponsor);
       const rank = sortedNow.findIndex(x => x.id === t.id) + 1;
@@ -203,10 +250,8 @@ $('bSim').onclick = async () => {
       }
     }
 
-    // KAYYUM & PUAN SİLME KONTROLÜ
     if (!t.isBot && t.budget < -20) {
-      t.pts = Math.max(0, t.pts - 6);
-      t.budget = -10;
+      t.pts = Math.max(0, t.pts - 6); t.budget = -10;
       logs.push(`🚨 KAYYUM ŞOKU: ${t.name} aşırı borçlandığı için federasyon -6 Puan sildi!`);
     }
 
@@ -216,11 +261,11 @@ $('bSim').onclick = async () => {
     }
   });
 
-  await dbPatch(`rooms_v14/${room}`,{week:nextWeek,teams:teams,news:[...logs,...(data.news||[])].slice(0,35)}); refresh();
+  await dbPatch(`rooms_v15/${room}`,{week:nextWeek, teams:teams, market:genMarket(), news:[...logs,...(data.news||[])].slice(0,40)}); refresh();
 };
 
 document.querySelectorAll('.tab').forEach(el => el.onclick = () => {
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('act')); el.classList.add('act');
   ['Office','Squad','Coach','Staff','League'].forEach(x=>$('t'+x).classList.toggle('hid', x!==el.dataset.t));
 });
-window.logout = () => { localStorage.removeItem('fk_r14'); localStorage.removeItem('fk_u14'); location.reload(); };
+window.logout = () => { localStorage.removeItem('fk_r15'); localStorage.removeItem('fk_u15'); location.reload(); };
