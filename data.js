@@ -15,19 +15,37 @@ const STAFFS = [
 ];
 
 const PRESET_TEAMS = [
-  {id:"t1",name:"Atlantis United",color:"#38bdf8",budget:44,stadium:46000,morale:84,stars:["Mateo Valdes","Luka Novak","Dario Koric","Soren Lind","Arda Keskin","Bora Alkan"]},
-  {id:"t2",name:"Kuzey Yıldızı FK",color:"#f59e0b",budget:40,stadium:42000,morale:80,stars:["Kasper Holm","Emir Soylu","Tariq Mansur","Lucas Ferra","Kaan Yalçın","Niko Petrov"]},
-  {id:"t3",name:"Valkyrie Athletic",color:"#a855f7",budget:35,stadium:38000,morale:78,stars:["Julian Vane","Mert Karahan","Enzo Bellini","Doruk Tekin","Bruno Silva","Leo Costa"]},
-  {id:"t4",name:"Olimpos Gücü",color:"#10b981",budget:29,stadium:33000,morale:76,stars:["Alexios Drakos","Cem Özkan","Rami Haddad","Tarik Güneş","Ivan Ristic","Onur Yiğit"]},
-  {id:"t5",name:"Demir Çelik SK",color:"#ef4444",budget:24,stadium:26000,morale:72,stars:["Hakan Durmaz","Sinan Kurt","Goran Tomic","Umut Bozkurt","Melih Aksoy","Pavel Kral"]},
-  {id:"t6",name:"Güneş Akademi",color:"#facc15",budget:20,stadium:19000,morale:75,stars:["Yusuf Erdem","Carlos Mendez","Oğuzhan Tan","Samet Kılıç","Paco Reyes","Deniz Bulut"]},
-  {id:"t7",name:"Fırtına Vadi FK",color:"#2dd4bf",budget:17,stadium:24000,morale:69,stars:["Burak Sezer","Nabil Darwish","Tolga Şen","Alper Yücel","Milan Jovic","Serdar Çetin"]},
-  {id:"t8",name:"Kızıl Kurtlar",color:"#f43f5e",budget:15,stadium:21000,morale:67,stars:["Eren Polat","Marek Varga","Yunus Demir","Halil Kaya","Ozan Acar","Taylan Özer"]},
-  {id:"t9",name:"Mavi Şimşekler",color:"#60a5fa",budget:14,stadium:17000,morale:65,stars:["Batuhan Arslan","Salih Koç","Emre Güler","Berkay Aydın","İsmail Taş","Fikret Can"]},
-  {id:"t10",name:"Poyraz İdman Yurdu",color:"#fb923c",budget:13,stadium:18000,morale:68,stars:["Furkan Çelik","Recep Yıldırım","Soner Balcı","Mustafa Duman","Ahmet Uçar","Volkan Efe"]},
-  {id:"t11",name:"Anka Kuşu SK",color:"#e879f9",budget:11,stadium:14000,morale:64,stars:["Ömer Sancak","Sabri Yavuz","Olcan Şahin","Tarık Özdemir","Selçuk Ateş","Yekta Bilgin"]},
-  {id:"t12",name:"Liman Gençlik",color:"#34d399",budget:10,stadium:11000,morale:71,stars:["Caner Toprak","Mehmet Akın","Gökhan Doğan","Hasan Çınar","Alperen Kuzu","Barış Gül"]}
+  {id:"t1",name:"Atlantis United",color:"#38bdf8",c2:"#0f172a",icon:"🔱",budget:44,stadium:46000,morale:84,stars:["Mateo Valdes","Luka Novak","Dario Koric","Soren Lind","Arda Keskin","Bora Alkan"]},
+  {id:"t2",name:"Kuzey Yıldızı FK",color:"#f59e0b",c2:"#1e293b",icon:"★",budget:40,stadium:42000,morale:80,stars:["Kasper Holm","Emir Soylu","Tariq Mansur","Lucas Ferra","Kaan Yalçın","Niko Petrov"]},
+  {id:"t3",name:"Valkyrie Athletic",color:"#a855f7",c2:"#f8fafc",icon:"⚔️",budget:35,stadium:38000,morale:78,stars:["Julian Vane","Mert Karahan","Enzo Bellini","Doruk Tekin","Bruno Silva","Leo Costa"]},
+  {id:"t4",name:"Olimpos Gücü",color:"#10b981",c2:"#f8fafc",icon:"⚡",budget:29,stadium:33000,morale:76,stars:["Alexios Drakos","Cem Özkan","Rami Haddad","Tarik Güneş","Ivan Ristic","Onur Yiğit"]},
+  {id:"t5",name:"Demir Çelik SK",color:"#ef4444",c2:"#1e293b",icon:"🛡️",budget:24,stadium:26000,morale:72,stars:["Hakan Durmaz","Sinan Kurt","Goran Tomic","Umut Bozkurt","Melih Aksoy","Pavel Kral"]},
+  {id:"t6",name:"Güneş Akademi",color:"#facc15",c2:"#b91c1c",icon:"☀️",budget:20,stadium:19000,morale:75,stars:["Yusuf Erdem","Carlos Mendez","Oğuzhan Tan","Samet Kılıç","Paco Reyes","Deniz Bulut"]},
+  {id:"t7",name:"Fırtına Vadi FK",color:"#2dd4bf",c2:"#115e59",icon:"🌪️",budget:17,stadium:24000,morale:69,stars:["Burak Sezer","Nabil Darwish","Tolga Şen","Alper Yücel","Milan Jovic","Serdar Çetin"]},
+  {id:"t8",name:"Kızıl Kurtlar",color:"#f43f5e",c2:"#0f172a",icon:"🐺",budget:15,stadium:21000,morale:67,stars:["Eren Polat","Marek Varga","Yunus Demir","Halil Kaya","Ozan Acar","Taylan Özer"]},
+  {id:"t9",name:"Mavi Şimşekler",color:"#60a5fa",c2:"#1e3a8a",icon:"🌩️",budget:14,stadium:17000,morale:65,stars:["Batuhan Arslan","Salih Koç","Emre Güler","Berkay Aydın","İsmail Taş","Fikret Can"]},
+  {id:"t10",name:"Poyraz İdman Yurdu",color:"#fb923c",c2:"#0f172a",icon:"🧭",budget:13,stadium:18000,morale:68,stars:["Furkan Çelik","Recep Yıldırım","Soner Balcı","Mustafa Duman","Ahmet Uçar","Volkan Efe"]},
+  {id:"t11",name:"Anka Kuşu SK",color:"#e879f9",c2:"#4c1d95",icon:"🔥",budget:11,stadium:14000,morale:64,stars:["Ömer Sancak","Sabri Yavuz","Olcan Şahin","Tarık Özdemir","Selçuk Ateş","Yekta Bilgin"]},
+  {id:"t12",name:"Liman Gençlik",color:"#34d399",c2:"#064e3b",icon:"⚓",budget:10,stadium:11000,morale:71,stars:["Caner Toprak","Mehmet Akın","Gökhan Doğan","Hasan Çınar","Alperen Kuzu","Barış Gül"]}
 ];
+
+function getCrest(t, size=34) {
+  const p = PRESET_TEAMS.find(x => x.id === t?.id) || {};
+  const c1 = t?.color || p.color || "#10b981";
+  const c2 = t?.c2 || p.c2 || "#0f172a";
+  const ic = t?.icon || p.icon || "⚽";
+  const uid = (t?.id || "x") + "_" + Math.floor(Math.random()*9999);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="vertical-align:middle;flex-shrink:0">
+    <defs><clipPath id="cp_${uid}"><path d="M32 4 L56 14 V32 C56 47 45 56 32 60 C19 56 8 47 8 32 V14 Z"/></clipPath></defs>
+    <g clip-path="url(#cp_${uid})">
+      <rect x="0" y="0" width="32" height="64" fill="${c1}"/>
+      <rect x="32" y="0" width="32" height="64" fill="${c2}"/>
+    </g>
+    <path d="M32 4 L56 14 V32 C56 47 45 56 32 60 C19 56 8 47 8 32 V14 Z" fill="none" stroke="#f8fafc" stroke-width="3"/>
+    <circle cx="32" cy="31" r="14" fill="rgba(15,23,42,0.75)"/>
+    <text x="32" y="37" font-size="17" text-anchor="middle" fill="#fff">${ic}</text>
+  </svg>`;
+}
 
 const MARKET_POOL = [
   {name:"Kaelen Vance (24)",pos:"FV",ovr:87,price:25},{name:"Dante Moretti (29)",pos:"OS",ovr:85,price:22},
@@ -47,4 +65,3 @@ function buildSquad(t) {
     return { id: "pl_"+i+"_"+Math.floor(Math.random()*999), name: n, pos: posList[i], ovr: ovr, val: +(ovr * 0.14).toFixed(1) };
   });
 }
-
