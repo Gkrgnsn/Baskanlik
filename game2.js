@@ -1,8 +1,17 @@
 window.setSubTab = t => {
   subTab = t;
-  ['A','RES','U19'].forEach(x => {
-    if ($('sub'+x)) $('sub'+x).className = (x === t) ? 'btn r-btn' : 'btn r-btn b-sec';
-  });
+  ['A','RES','U19'].forEach(x => { if ($('sub'+x)) $('sub'+x).className = (x === t) ? 'btn r-btn' : 'btn r-btn b-sec'; });
+  render();
+};
+
+window.setLeagueTab = t => {
+  lTab = t;
+  $('lSubTab').className = t==='tab' ? 'btn r-btn' : 'btn r-btn b-sec';
+  $('lSubStats').className = t==='stats' ? 'btn r-btn' : 'btn r-btn b-sec';
+  $('lSubScout').className = t==='scout' ? 'btn r-btn' : 'btn r-btn b-sec';
+  $('leagueTabBox').classList.toggle('hid', t!=='tab');
+  $('leagueStatsBox').classList.toggle('hid', t!=='stats');
+  $('leagueScoutBox').classList.toggle('hid', t!=='scout');
   render();
 };
 
@@ -33,6 +42,22 @@ function render() {
   $('sBud').innerText = me.budget.toFixed(1)+'M'; $('sBud').style.color = me.budget < 0 ? 'var(--red)' : 'var(--grn)';
   $('sPow').innerText = pow; $('sMor').innerText = '%'+me.morale; $('sStd').innerText = (me.stadium/1000)+'B';
 
+  const sorted = Object.values(data.teams).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
+  const myRank = sorted.findIndex(x => x.id === me.id) + 1;
+  const topScorer = [...(me.squad||[])].sort((a,b)=>(b.goals||0)-(a.goals||0))[0];
+  $('homeSummaryBox').innerHTML = `<h3>🏠 Başkanlık Özeti</h3>
+    <div class="g2" style="margin-top:6px">
+      <div class="cbox" style="margin:0"><div style="font-size:10.5px;color:var(--mut)">Lig Sıralaması</div><div style="font-size:16px;font-weight:800;color:var(--wrn)">${myRank}. Sıra (${me.pts} P)</div></div>
+      <div class="cbox" style="margin:0"><div style="font-size:10.5px;color:var(--mut)">Hoca Güveni</div><div style="font-size:16px;font-weight:800;color:var(--grn)">%${me.trust??75}</div></div>
+      <div class="cbox" style="margin:0"><div style="font-size:10.5px;color:var(--mut)">Takımın Golcüsü</div><div style="font-size:12.5px;font-weight:700">${topScorer?`${topScorer.name} (${topScorer.goals||0}G)`:'-'}</div></div>
+      <div class="cbox" style="margin:0"><div style="font-size:10.5px;color:var(--mut)">Kadro Büyüklüğü</div><div style="font-size:12.5px;font-weight:700">${(me.squad||[]).length} Oyuncu</div></div>
+    </div>`;
+
+  $('pressBox').innerHTML = `<h3>🎙️ Haftalık Basın Toplantısı</h3>` + PRESS_OPTS.map(pr => `
+    <div class="row"><div><b>${pr.label}</b><div style="font-size:11px;color:var(--mut)">${pr.desc}</div></div>
+    <button class="btn r-btn ${(me.press||'calm')===pr.id?'':'b-sec'}" ${me.ready?'disabled':''} onclick="setPress('${pr.id}')">${(me.press||'calm')===pr.id?'Seçili':'Seç'}</button></div>`).join('');
+
+  $('museumBox').innerHTML = `<h3>🏆 Kulüp Müzesi & Ödüller</h3><div style="font-size:12px;color:#cbd5e1">${(me.trophies&&me.trophies.length)?me.trophies.join('<br>'):'Henüz müzede kupa veya bireysel ödül yok.'}</div>`;
   const dilBox = $('dilemmaBox');
   if (me.activeDilemma && dilBox) {
     const d = DILEMMAS.find(x => x.id === me.activeDilemma);
@@ -48,6 +73,15 @@ function render() {
     } else dilBox.classList.add('hid');
   } else if (dilBox) dilBox.classList.add('hid');
 
+  const myOffers = (data.offers || []).filter(o => o.toTeam === me.id);
+  const offBox = $('offerInbox');
+  if (myOffers.length && offBox) {
+    offBox.classList.remove('hid');
+    offBox.innerHTML = `<div style="font-weight:800;color:var(--blu);font-size:14px;margin-bottom:6px">📩 GELEN TRANSFER TEKLİFLERİ</div>` +
+      myOffers.map(o => `<div class="row"><div><b>${o.playerName}</b> (${o.playerOvr})<div style="font-size:11px;color:var(--mut)">Teklif Eden: ${o.fromName} • <b>${o.amount} M€</b></div></div>
+      <div style="display:flex;gap:4px"><button class="btn r-btn" ${me.ready?'disabled':''} onclick="ansOffer('${o.id}',true)">Sat</button><button class="btn r-btn b-red" ${me.ready?'disabled':''} onclick="ansOffer('${o.id}',false)">Red</button></div></div>`).join('');
+  } else if (offBox) offBox.classList.add('hid');
+
   if ($('intelBox')) $('intelBox').innerHTML = `<h3>📋 Haftalık İstihbarat & Soyunma Odası</h3><div style="font-size:12px;color:#cbd5e1;line-height:1.45">${buildIntelReport(me)}</div>`;
 
   const spBox = $('sponsorBox');
@@ -61,6 +95,7 @@ function render() {
       spBox.innerHTML = `<h3>🤝 Aktif Sponsor: <span style="color:var(--blu)">${sp ? sp.name : ''}</span></h3><div style="font-size:11px;color:var(--mut)">${sp ? sp.desc : ''}</div>`;
     }
   }
+
   const lw = me.loanWeeks || 0;
   if ($('bankBox')) $('bankBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
     <div><b>🏦 Kulüp Bankası</b><div style="font-size:11px;color:var(--mut)">${lw > 0 ? `Kalan ${lw} hafta (-2.2 M€/hf)` : 'Kasa -20 M€ altı = Kayyum (-6 Puan)'}</div></div>
@@ -74,7 +109,6 @@ function render() {
   const humans = Object.values(data.teams).filter(t=>!t.isBot);
   $('rdyTxt').innerText = `Hazır Başkanlar: ${humans.filter(x=>x.ready).length} / ${humans.length}`;
   $('bSim').classList.toggle('hid', data.hostUser !== user);
-
   if ($('pitchBox') && typeof renderPitch === 'function') $('pitchBox').innerHTML = renderPitch(me, mc);
 
   const disc = 1 - ((st.scout - 1) * 0.08);
@@ -100,7 +134,7 @@ function render() {
       ? `<div style="display:flex;align-items:center">${renewBtn}<button class="btn r-btn b-red" ${(aCount<=11||me.ready)?'disabled':''} onclick="sellPl(${p.origIdx})">Sat +${p.val}M</button></div>`
       : `<button class="btn r-btn b-blu" ${me.ready?'disabled':''} onclick="promotePl(${p.origIdx})">A Takıma Al</button>`;
     return `<div class="row"><div style="flex:1;padding-right:6px"><b>${p.name}</b> <span class="bdg">${p.pos} • ${p.ovr}</span> ${fTxt} ${injTxt}
-      <div style="font-size:10px;color:var(--mut);margin-top:2px">${p.age}y • Katılım: ${p.joined||'2025 Yazı'} • Maaş: ${p.wage||0.3}M€</div>
+      <div style="font-size:10px;color:var(--mut);margin-top:2px">${p.age}y • ${p.goals||0}G ${p.assists||0}A • Katılım: ${p.joined||'2025 Yazı'}</div>
       <div style="margin-top:3px"><span class="bdg bg-p">${p.pers}</span> <span class="${rel.cls}">${rel.label}</span> ${cBadge}</div></div>${actBtn}</div>`;
   }).join('') || '<div style="font-size:12px;color:var(--mut);padding:8px 0">Bu kategoride oyuncu kalmadı.</div>';
 
@@ -117,20 +151,73 @@ function render() {
     return `<div class="row"><div><b>${s.t} <span class="bdg bg-g">Sv.${lv}/5</span></b><div style="font-size:11px;color:var(--mut)">${s.d}</div></div><button class="btn r-btn" ${!max&&me.budget>=cst&&!me.ready?'':'disabled'} onclick="upS('${s.k}',${cst})">${max?'MAKS':cst+' M€'}</button></div>`;
   }).join('');
 
-  const sorted = Object.values(data.teams).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
   $('stBody').innerHTML = sorted.map((t,i)=>`<tr><td>${i+1}</td><td><div style="display:flex;align-items:center;gap:6px">${getCrest(t, 22)}<div><b style="color:${t.color}">${t.name}</b> ${!t.isBot&&t.ready?'✅':''}<br><span style="font-size:10px;color:var(--mut)">${t.owner ? '👤 '+t.owner : '🤖 BOT'} • Güç:${getPower(t)}</span></div></div></td><td>${t.played}</td><td>${t.won}</td><td>${t.drawn}</td><td>${t.lost}</td><td>${t.gf-t.ga}</td><td><b>${t.pts}</b></td></tr>`).join('');
+
+  const allPl = [];
+  Object.values(data.teams).forEach(t => (t.squad||[]).forEach(p => allPl.push({...p, teamName:t.name, teamColor:t.color, teamId:t.id, isBot:t.isBot})));
+  const topG = [...allPl].sort((a,b)=>(b.goals||0)-(a.goals||0)).slice(0,8);
+  const topA = [...allPl].sort((a,b)=>(b.assists||0)-(a.assists||0)).slice(0,8);
+  $('leagueStatsBox').innerHTML = `<h4 style="margin:6px 0">👟 Gol Krallığı (Altın Ayakkabı)</h4><table><thead><tr><th>#</th><th>Oyuncu</th><th>Kulüp</th><th>Gol</th></tr></thead><tbody>` +
+    topG.map((p,i)=>`<tr><td>${i+1}</td><td><b>${p.name}</b></td><td style="color:${p.teamColor}">${p.teamName}</td><td><b>${p.goals||0}</b></td></tr>`).join('') +
+    `</tbody></table><h4 style="margin:12px 0 6px 0">🎯 Asist Krallığı</h4><table><thead><tr><th>#</th><th>Oyuncu</th><th>Kulüp</th><th>Asist</th></tr></thead><tbody>` +
+    topA.map((p,i)=>`<tr><td>${i+1}</td><td><b>${p.name}</b></td><td style="color:${p.teamColor}">${p.teamName}</td><td><b>${p.assists||0}</b></td></tr>`).join('') + `</tbody></table>`;
+
+  const targets = allPl.filter(p => p.teamId !== me.id && !p.isBot && p.tier === 'A').sort((a,b)=>b.ovr-a.ovr).slice(0,12);
+  $('leagueScoutBox').innerHTML = `<p style="font-size:11px;color:var(--mut)">Diğer başkanların kadrosundaki yıldızlara bonservis teklifi gönder:</p>` +
+    (targets.length ? targets.map(p => {
+      const bid = +(p.val * 1.2).toFixed(1);
+      return `<div class="row"><div><b>${p.name}</b> <span class="bdg">${p.ovr}</span><div style="font-size:10.5px;color:${p.teamColor}">${p.teamName}</div></div><button class="btn r-btn b-blu" ${me.budget<bid||me.ready?'disabled':''} onclick="sendOffer('${p.teamId}','${p.id}',${bid})">Teklif (${bid}M)</button></div>`;
+    }).join('') : '<div style="font-size:12px;color:var(--mut)">Henüz başka başkan ligde takım seçmedi.</div>');
+
   $('nBox').innerHTML = (data.news||[]).map(n=>`<div class="log">${n}</div>`).join('');
 }
 window.pickTeam = async tid => {
   const t = data.teams[tid]; if (t.owner) return alert("Bu kulüp alındı!");
   const randDil = Math.random() < 0.7 ? DILEMMAS[Math.floor(Math.random()*DILEMMAS.length)].id : null;
-  await dbPatch(`rooms_v16/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false, activeDilemma:randDil });
-  await dbPatch(`rooms_v16/${room}/users/${user}`, { teamId:tid });
+  await dbPatch(`rooms_v17/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false, activeDilemma:randDil });
+  await dbPatch(`rooms_v17/${room}/users/${user}`, { teamId:tid });
   const n = data.news || []; n.unshift(`✍️ ${user}, ${t.name} kulübünün yeni başkanı oldu! (Kasa: ${t.budget} M€)`);
-  await dbPatch(`rooms_v16/${room}`, { news:n.slice(0,40) }); refresh();
+  await dbPatch(`rooms_v17/${room}`, { news:n.slice(0,45) }); refresh();
 };
 
 const myTid = () => data.users[user].teamId;
+
+window.setPress = async pr => {
+  await dbPatch(`rooms_v17/${room}/teams/${myTid()}`, { press: pr }); refresh();
+};
+
+window.sendOffer = async (toTid, plId, amount) => {
+  const me = data.teams[myTid()], targetT = data.teams[toTid];
+  const pl = (targetT?.squad || []).find(x => x.id === plId);
+  if (!pl || me.budget < amount) return;
+  const offers = data.offers || [];
+  offers.push({ id:"off_"+Date.now(), fromTeam:me.id, fromName:me.name, toTeam:toTid, playerId:plId, playerName:pl.name, playerOvr:pl.ovr, amount });
+  await dbPatch(`rooms_v17/${room}`, { offers });
+  alert(`${targetT.name} başkanına ${pl.name} için ${amount} M€ teklif gönderildi!`); refresh();
+};
+
+window.ansOffer = async (offId, accept) => {
+  const offers = data.offers || [], off = offers.find(x => x.id === offId);
+  const rest = offers.filter(x => x.id !== offId);
+  if (!off) return;
+  const seller = JSON.parse(JSON.stringify(data.teams[off.toTeam]));
+  const buyer = JSON.parse(JSON.stringify(data.teams[off.fromTeam]));
+  const plIdx = (seller.squad || []).findIndex(x => x.id === off.playerId);
+  const n = data.news || [];
+  if (accept && plIdx > -1 && buyer.budget >= off.amount && seller.squad.filter(x=>x.tier==='A').length > 11) {
+    const pl = seller.squad.splice(plIdx, 1)[0];
+    pl.joined = `Hafta ${data.week}`;
+    buyer.squad.push(pl);
+    buyer.budget = +(buyer.budget - off.amount).toFixed(1);
+    seller.budget = +(seller.budget + off.amount).toFixed(1);
+    n.unshift(`🤝 DEV TRANSFER: ${buyer.name}, ${seller.name} yıldızı ${pl.name} için ${off.amount} M€ ödedi!`);
+    await dbPatch(`rooms_v17/${room}/teams/${seller.id}`, seller);
+    await dbPatch(`rooms_v17/${room}/teams/${buyer.id}`, buyer);
+  } else {
+    n.unshift(`❌ TRANSFER REDDİ: ${seller.name}, ${buyer.name} kulübünün ${off.playerName} teklifini geri çevirdi.`);
+  }
+  await dbPatch(`rooms_v17/${room}`, { offers: rest, news: n.slice(0,45) }); refresh();
+};
 
 window.resolveDil = async isYes => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
@@ -138,78 +225,87 @@ window.resolveDil = async isYes => {
   if (!d) return;
   const msg = isYes ? d.applyYes(me) : d.applyNo(me);
   me.activeDilemma = null;
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`, me);
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`, me);
   const n = data.news || []; n.unshift(`⚡ KARAR: ${msg}`);
-  await dbPatch(`rooms_v16/${room}`, { news:n.slice(0,40) }); refresh();
+  await dbPatch(`rooms_v17/${room}`, { news:n.slice(0,45) }); refresh();
 };
 
 window.signSponsor = async spId => {
   const me = data.teams[myTid()], sp = SPONSORS.find(x => x.id === spId);
   if (!sp || me.sponsor) return;
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), sponsor:sp.id });
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), sponsor:sp.id });
   const n = data.news || []; n.unshift(`🤝 SPONSORLUK: ${me.name}, ${sp.name} ile anlaştı (+${sp.advance} M€ peşin)!`);
-  await dbPatch(`rooms_v16/${room}`, { news:n.slice(0,40) }); refresh();
+  await dbPatch(`rooms_v17/${room}`, { news:n.slice(0,45) }); refresh();
 };
 
 window.takeLoan = async () => {
   const me = data.teams[myTid()];
   if ((me.loanWeeks || 0) > 0) return;
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
   const n = data.news || []; n.unshift(`🏦 KREDİ: ${me.name} bankadan 15 M€ acil kredi çekti (8 hafta -2.2 M€ taksit).`);
-  await dbPatch(`rooms_v16/${room}`, { news:n.slice(0,40) }); refresh();
+  await dbPatch(`rooms_v17/${room}`, { news:n.slice(0,45) }); refresh();
 };
-
 window.renewPl = async (idx, cost) => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
   const p = me.squad[idx]; if (!p || me.budget < cost) return;
-  me.budget = +(me.budget - cost).toFixed(1);
-  p.contract = 3;
-  p.wage = +((p.wage || 0.3) * 1.2).toFixed(2);
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`, { budget: me.budget, squad: me.squad });
+  me.budget = +(me.budget - cost).toFixed(1); p.contract = 3; p.wage = +((p.wage || 0.3) * 1.2).toFixed(2);
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`, { budget: me.budget, squad: me.squad });
   const n = data.news || []; n.unshift(`✍️ KONTRAT: ${me.name}, ${p.name} ile 3 yıllık yeni sözleşme imzaladı!`);
-  await dbPatch(`rooms_v16/${room}`, { news:n.slice(0,40) }); refresh();
+  await dbPatch(`rooms_v17/${room}`, { news:n.slice(0,45) }); refresh();
 };
 
 window.promotePl = async idx => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
   const p = me.squad[idx]; if (!p) return;
   p.tier = 'A'; p.contract = 4; p.joined = `Hafta ${data.week}`;
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`, { squad: me.squad });
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`, { squad: me.squad });
   const n = data.news || []; n.unshift(`⬆️ ALTYAPI TERFİSİ: ${me.name}, genç oyuncu ${p.name} (${p.ovr}) ile 4 yıllık A Takım sözleşmesi imzaladı!`);
-  await dbPatch(`rooms_v16/${room}`, { news:n.slice(0,40) }); refresh();
+  await dbPatch(`rooms_v17/${room}`, { news:n.slice(0,45) }); refresh();
 };
 
-$('bStd').onclick = async () => { const me=data.teams[myTid()]; if(me.budget>=8){ await dbPatch(`rooms_v16/${room}/teams/${me.id}`,{budget:+(me.budget-8).toFixed(1),stadium:me.stadium+5000}); refresh(); } };
+$('bStd').onclick = async () => { const me=data.teams[myTid()]; if(me.budget>=8){ await dbPatch(`rooms_v17/${room}/teams/${me.id}`,{budget:+(me.budget-8).toFixed(1),stadium:me.stadium+5000}); refresh(); } };
 $('bFac').onclick = async () => {
   const me=data.teams[myTid()]; if(me.budget<10) return;
   const sq = me.squad.map(p=>({...p, ovr:Math.min(p.pot||95,p.ovr+1), val:+((p.ovr+1)*0.14).toFixed(1)}));
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`,{budget:+(me.budget-10).toFixed(1),squad:sq,trust:Math.min(100,(me.trust??75)+5)}); refresh();
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`,{budget:+(me.budget-10).toFixed(1),squad:sq,trust:Math.min(100,(me.trust??75)+5)}); refresh();
 };
 window.buyPl = async (idx, cost) => {
   const me=data.teams[myTid()], m=(data.market||[])[idx]; if(!m || me.budget<cost) return;
-  const newPl = {...m, tier:'A', joined:`Hafta ${data.week}`, contract:3, id:"pl_"+Date.now()};
-  const sq = [...me.squad, newPl];
-  const newMkt = data.market.filter((_,i)=>i!==idx);
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`,{budget:+(me.budget-cost).toFixed(1),squad:sq,morale:Math.min(100,me.morale+5)});
+  const newPl = {...m, tier:'A', joined:`Hafta ${data.week}`, contract:3, goals:0, assists:0, awards:[], id:"pl_"+Date.now()};
+  const sq = [...me.squad, newPl]; const newMkt = data.market.filter((_,i)=>i!==idx);
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`,{budget:+(me.budget-cost).toFixed(1),squad:sq,morale:Math.min(100,me.morale+5)});
   const n=data.news||[]; n.unshift(`🚨 TRANSFER: ${me.name}, ${m.name} (${m.ovr}) ile 3 yıllık sözleşme imzaladı!`);
-  await dbPatch(`rooms_v16/${room}`,{market:newMkt, news:n.slice(0,40)}); refresh();
+  await dbPatch(`rooms_v17/${room}`,{market:newMkt, news:n.slice(0,45)}); refresh();
 };
 window.sellPl = async idx => {
-  const me=data.teams[myTid()], aCount=(me.squad||[]).filter(p=>p.tier==='A').length;
-  if(aCount<=11) return;
+  const me=data.teams[myTid()], aCount=(me.squad||[]).filter(p=>p.tier==='A').length; if(aCount<=11) return;
   const pl = me.squad[idx], sq = me.squad.filter((_,i)=>i!==idx);
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`,{budget:+(me.budget+pl.val).toFixed(1),squad:sq,morale:Math.max(20,me.morale-2)}); refresh();
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`,{budget:+(me.budget+pl.val).toFixed(1),squad:sq,morale:Math.max(20,me.morale-2)}); refresh();
 };
 window.hireC = async cid => {
-  const me=data.teams[myTid()], oc=getC(me.coachId), nc=getC(cid), tot=+(nc.fee+oc.sev).toFixed(1);
-  if(me.budget<tot) return;
-  await dbPatch(`rooms_v16/${room}/teams/${me.id}`,{budget:+(me.budget-tot).toFixed(1),coachId:cid,trust:80});
+  const me=data.teams[myTid()], oc=getC(me.coachId), nc=getC(cid), tot=+(nc.fee+oc.sev).toFixed(1); if(me.budget<tot) return;
+  await dbPatch(`rooms_v17/${room}/teams/${me.id}`,{budget:+(me.budget-tot).toFixed(1),coachId:cid,trust:80});
   const n=data.news||[]; n.unshift(`👔 HOCA DEĞİŞİMİ: ${me.name}, ${nc.name} (${nc.style}) ile anlaştı!`);
-  await dbPatch(`rooms_v16/${room}`,{news:n.slice(0,40)}); refresh();
+  await dbPatch(`rooms_v17/${room}`,{news:n.slice(0,45)}); refresh();
 };
-window.upS = async (k,cst) => { const me=data.teams[myTid()], st={...(me.staff||{scout:1,finance:1,medical:1,youth:1})}; if(me.budget>=cst&&st[k]<5){st[k]++; await dbPatch(`rooms_v16/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),staff:st}); refresh();} };
-$('selTck').onchange = async () => { await dbPatch(`rooms_v16/${room}/teams/${myTid()}`,{ticket:$('selTck').value}); refresh(); };
-$('bRdy').onclick = async () => { const me=data.teams[myTid()]; await dbPatch(`rooms_v16/${room}/teams/${me.id}`,{ready:!me.ready}); refresh(); };
+window.upS = async (k,cst) => { const me=data.teams[myTid()], st={...(me.staff||{scout:1,finance:1,medical:1,youth:1})}; if(me.budget>=cst&&st[k]<5){st[k]++; await dbPatch(`rooms_v17/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),staff:st}); refresh();} };
+$('selTck').onchange = async () => { await dbPatch(`rooms_v17/${room}/teams/${myTid()}`,{ticket:$('selTck').value}); refresh(); };
+$('bRdy').onclick = async () => { const me=data.teams[myTid()]; await dbPatch(`rooms_v17/${room}/teams/${me.id}`,{ready:!me.ready}); refresh(); };
+function addMatchStats(t, goals) {
+  const active = (t.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0) && p.pos !== 'KL');
+  if (!active.length) return;
+  for (let g = 0; g < goals; g++) {
+    const scorers = active.filter(p => p.pos === 'FV' || p.pos === 'OS');
+    const pool = scorers.length ? scorers : active;
+    const sc = pool[Math.floor(Math.random() * pool.length)];
+    sc.goals = (sc.goals || 0) + 1;
+    if (Math.random() < 0.75 && active.length > 1) {
+      const asPool = active.filter(p => p.id !== sc.id);
+      const as = asPool[Math.floor(Math.random() * asPool.length)];
+      as.assists = (as.assists || 0) + 1;
+    }
+  }
+}
 
 $('bSim').onclick = async () => {
   const teams = JSON.parse(JSON.stringify(data.teams)), keys = Object.keys(teams);
@@ -220,9 +316,18 @@ $('bSim').onclick = async () => {
     const gA=Math.max(0,Math.round(((pa+ca.atk+ma+(a.morale-50)*.15)-(pb+cb.def+mb))*.13+1.1+(Math.random()*2.2-.8)));
     const gB=Math.max(0,Math.round(((pb+cb.atk+mb+(b.morale-50)*.15)-(pa+ca.def+ma))*.13+1.1+(Math.random()*2.2-.8)));
     a.played++;b.played++;a.gf+=gA;a.ga+=gB;b.gf+=gB;b.ga+=gA;
-    if(gA>gB){a.won++;a.pts+=3;b.lost++;a.morale=Math.min(100,a.morale+4);b.morale=Math.max(20,b.morale-4);a.trust=Math.min(100,(a.trust??75)+5);b.trust=Math.max(10,(b.trust??75)-6);}
-    else if(gB>gA){b.won++;b.pts+=3;a.lost++;b.morale=Math.min(100,b.morale+4);a.morale=Math.max(20,a.morale-4);b.trust=Math.min(100,(b.trust??75)+5);a.trust=Math.max(10,(a.trust??75)-6);}
+    addMatchStats(a, gA); addMatchStats(b, gB);
+    const wonA = gA > gB, wonB = gB > gA;
+    if(wonA){a.won++;a.pts+=3;b.lost++;a.morale=Math.min(100,a.morale+4);b.morale=Math.max(20,b.morale-4);a.trust=Math.min(100,(a.trust??75)+5);b.trust=Math.max(10,(b.trust??75)-6);}
+    else if(wonB){b.won++;b.pts+=3;a.lost++;b.morale=Math.min(100,b.morale+4);a.morale=Math.max(20,a.morale-4);b.trust=Math.min(100,(b.trust??75)+5);a.trust=Math.max(10,(a.trust??75)-6);}
     else{a.drawn++;b.drawn++;a.pts++;b.pts++;}
+    [a, b].forEach((tm, idx) => {
+      if (tm.isBot) return;
+      const won = idx === 0 ? wonA : wonB;
+      if (tm.press === 'calm') tm.trust = Math.min(100, (tm.trust??75) + 2);
+      if (tm.press === 'ref') { tm.morale = Math.min(100, tm.morale + 5); if (Math.random() < 0.35) { tm.budget = +(tm.budget - 1.5).toFixed(1); logs.push(`⚖️ PFDK: ${tm.name} başkanına hakem açıklamaları yüzünden -1.5 M€ ceza!`); } }
+      if (tm.press === 'hype') { tm.morale = Math.max(15, Math.min(100, tm.morale + (won ? 8 : -8))); if (!won) tm.trust = Math.max(10, (tm.trust??75) - 5); }
+    });
     logs.push(`⚽ ${a.name} ${gA} - ${gB} ${b.name}`);
   }
 
@@ -233,7 +338,14 @@ $('bSim').onclick = async () => {
   if (isNewSeason) {
     const champ = sortedNow[0];
     champ.budget = +(champ.budget + 15).toFixed(1);
-    logs.unshift(`🏆 SEZON ŞAMPİYONU: ${champ.name} (+15 M€ Şampiyonluk Ödülü)! Yeni sezon başlıyor...`);
+    champ.trophies = [...(champ.trophies||[]), `🏆 Sezon ${(nextWeek-1)/11} Süper Lig Şampiyonluğu`];
+    const allP = [];
+    Object.values(teams).forEach(tm => (tm.squad||[]).forEach(p => allP.push({p, tm})));
+    const gk = [...allP].sort((x,y)=>(y.p.goals||0)-(x.p.goals||0))[0];
+    const ak = [...allP].sort((x,y)=>(y.p.assists||0)-(x.p.assists||0))[0];
+    if (gk && gk.p.goals > 0) gk.tm.trophies = [...(gk.tm.trophies||[]), `👟 S${(nextWeek-1)/11} Gol Kralı: ${gk.p.name} (${gk.p.goals}G)`];
+    if (ak && ak.p.assists > 0) ak.tm.trophies = [...(ak.tm.trophies||[]), `🎯 S${(nextWeek-1)/11} Asist Kralı: ${ak.p.name} (${ak.p.assists}A)`];
+    logs.unshift(`🏆 SEZON ŞAMPİYONU: ${champ.name} (+15 M€)! Gol Kralı: ${gk?gk.p.name:'-'}, Asist Kralı: ${ak?ak.p.name:'-'}`);
   }
 
   keys.forEach(k=>{
@@ -241,70 +353,38 @@ $('bSim').onclick = async () => {
     if(t.ticket==='low') t.morale=Math.min(100,t.morale+3);
     if(t.ticket==='high') t.morale=Math.max(15,t.morale-4);
     t.morale=Math.max(15,Math.min(100,t.morale+c.mor));
-
     t.squad = (t.squad||[]).map(p => {
       if ((p.injury||0) > 0) p.injury -= 1;
       if (Math.random() < 0.35) p.form = Math.max(-2, Math.min(2, (p.form||0) + (Math.random()<0.5?1:-1)));
-      if (p.tier === 'A' && !(p.injury>0) && Math.random() < (p.pers === 'Sakatlığa Meyilli' ? 0.14 : 0.05) - st.medical*0.008) {
-        p.injury = 1 + Math.floor(Math.random()*3);
-        if (!t.isBot) logs.push(`🏥 SAKATLIK: ${t.name} oyuncusu ${p.name} sakatlandı (${p.injury} hafta yok).`);
-      }
+      if (p.tier === 'A' && !(p.injury>0) && Math.random() < (p.pers === 'Sakatlığa Meyilli' ? 0.14 : 0.05) - st.medical*0.008) { p.injury = 1 + Math.floor(Math.random()*3); if (!t.isBot) logs.push(`🏥 SAKATLIK: ${t.name} oyuncusu ${p.name} sakatlandı (${p.injury} hf).`); }
       if ((p.tier === 'U19' || p.tier === 'RES') && p.ovr < p.pot && Math.random() < (0.25 + st.youth*0.12 + (c.id==='c5'?0.2:0))) p.ovr += 1;
-      if (isNewSeason) { p.age += 1; p.contract = (p.contract ?? 2) - 1; }
+      if (isNewSeason) { p.age += 1; p.contract = (p.contract ?? 2) - 1; p.goals = 0; p.assists = 0; }
       return p;
     });
-
     if (isNewSeason) {
-      const aCount = t.squad.filter(x=>x.tier==='A').length;
-      let keptA = 0;
+      const aCount = t.squad.filter(x=>x.tier==='A').length; let keptA = 0;
       t.squad = t.squad.filter(p => {
-        if (p.tier === 'A' && p.contract <= 0 && (aCount - keptA) > 11) {
-          keptA++;
-          if (!t.isBot) logs.push(`💨 BOSMAN ŞOKU: Sözleşmesi biten ${p.name}, ${t.name}'den bedelsiz ayrıldı!`);
-          return false;
-        }
-        if (p.contract <= 0) p.contract = 1;
-        return true;
+        if (p.tier === 'A' && p.contract <= 0 && (aCount - keptA) > 11) { keptA++; if (!t.isBot) logs.push(`💨 BOSMAN: ${p.name}, ${t.name}'den bedelsiz ayrıldı!`); return false; }
+        if (p.contract <= 0) p.contract = 1; return true;
       });
       t.played = 0; t.won = 0; t.drawn = 0; t.lost = 0; t.gf = 0; t.ga = 0; t.pts = 0;
     }
-
     const hov = (t.squad||[]).find(p => p.pers === 'Hovarda');
-    if (!t.isBot && hov && Math.random() < 0.22) {
-      t.morale = Math.max(15, t.morale - 4);
-      logs.push(`🍾 MAGAZİN: ${t.name} oyuncusu ${hov.name} gece kulübü çıkışında yakalandı (-%4 Moral).`);
-    }
-
-    let loanPay = 0;
-    if ((t.loanWeeks || 0) > 0) { loanPay = 2.2; t.loanWeeks -= 1; }
+    if (!t.isBot && hov && Math.random() < 0.22) { t.morale = Math.max(15, t.morale - 4); logs.push(`🍾 MAGAZİN: ${t.name} oyuncusu ${hov.name} gece kulübünde yakalandı (-%4 Moral).`); }
+    let loanPay = 0; if ((t.loanWeeks || 0) > 0) { loanPay = 2.2; t.loanWeeks -= 1; }
     t.budget = +(t.budget + cash(t) - loanPay).toFixed(1);
-
     if (nextWeek === 11 && t.sponsor && !t.sponsorChecked) {
-      const sp = SPONSORS.find(x => x.id === t.sponsor);
-      const rank = sortedNow.findIndex(x => x.id === t.id) + 1;
-      t.sponsorChecked = true;
-      if (sp && sp.penalty > 0 && rank > sp.targetRank) {
-        t.budget = +(t.budget - sp.penalty).toFixed(1);
-        logs.push(`⚠️ SPONSOR CEZASI: ${t.name} hedefi (${sp.targetRank}. sıra) tutturamadı ve ${sp.penalty} M€ ceza ödedi!`);
-      }
+      const sp = SPONSORS.find(x => x.id === t.sponsor); const rank = sortedNow.findIndex(x => x.id === t.id) + 1; t.sponsorChecked = true;
+      if (sp && sp.penalty > 0 && rank > sp.targetRank) { t.budget = +(t.budget - sp.penalty).toFixed(1); logs.push(`⚠️ SPONSOR CEZASI: ${t.name} hedefi tutturamadı (-${sp.penalty} M€)!`); }
     }
-
-    if (!t.isBot && t.budget < -20) {
-      t.pts = Math.max(0, t.pts - 6); t.budget = -10;
-      logs.push(`🚨 KAYYUM ŞOKU: ${t.name} aşırı borçlandığı için federasyon -6 Puan sildi!`);
-    }
-
-    if(!t.isBot) {
-      t.ready = false;
-      t.activeDilemma = Math.random() < 0.65 ? DILEMMAS[Math.floor(Math.random()*DILEMMAS.length)].id : null;
-    }
+    if (!t.isBot && t.budget < -20) { t.pts = Math.max(0, t.pts - 6); t.budget = -10; logs.push(`🚨 KAYYUM: ${t.name} aşırı borçlandığı için -6 Puan sildi!`); }
+    if(!t.isBot) { t.ready = false; t.activeDilemma = Math.random() < 0.65 ? DILEMMAS[Math.floor(Math.random()*DILEMMAS.length)].id : null; }
   });
-
-  await dbPatch(`rooms_v16/${room}`,{week:nextWeek, teams:teams, market:genMarket(nextWeek), news:[...logs,...(data.news||[])].slice(0,45)}); refresh();
+  await dbPatch(`rooms_v17/${room}`,{week:nextWeek, teams:teams, market:genMarket(nextWeek), news:[...logs,...(data.news||[])].slice(0,45)}); refresh();
 };
 
 document.querySelectorAll('.tab').forEach(el => el.onclick = () => {
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('act')); el.classList.add('act');
-  ['Office','Squad','Coach','Staff','League'].forEach(x=>$('t'+x).classList.toggle('hid', x!==el.dataset.t));
+  ['Home','Office','Squad','Coach','League'].forEach(x=>$('t'+x).classList.toggle('hid', x!==el.dataset.t));
 });
-window.logout = () => { localStorage.removeItem('fk_r16'); localStorage.removeItem('fk_u16'); location.reload(); };
+window.logout = () => { localStorage.removeItem('fk_r17'); localStorage.removeItem('fk_u17'); location.reload(); };
