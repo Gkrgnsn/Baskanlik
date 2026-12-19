@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Kulüp Başkanı Online - Süper Lig</title>
+<style>
+:root{--bg:#0b1120;--card:#1e293b;--dark:#0f172a;--line:#334155;--grn:#10b981;--blu:#38bdf8;--red:#ef4444;--wrn:#f59e0b;--pur:#a855f7;--txt:#f8fafc;--mut:#94a3b8}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{margin:0;background:var(--bg);color:var(--txt);padding-bottom:78px}
+.wrap{max-width:520px;margin:0 auto;padding:12px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid rgba(255,255,255,.06)}
+h2,h3{margin:0 0 8px 0}
+.btn{width:100%;padding:12px;border:none;border-radius:10px;font-size:13.5px;font-weight:700;cursor:pointer;background:var(--grn);color:#fff;margin-top:6px}
+.btn:disabled{background:var(--line);color:var(--mut);cursor:not-allowed}
+.b-sec{background:var(--line)}.b-wrn{background:var(--wrn);color:#000}.b-red{background:var(--red)}.b-blu{background:var(--blu);color:#000}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--dark);color:#fff;font-size:14px;margin-bottom:8px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.g2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.st{background:var(--dark);padding:8px 4px;border-radius:10px;text-align:center}
+.st-l{font-size:10px;color:var(--mut)}.st-v{font-size:14px;font-weight:800;margin-top:2px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid var(--line);z-index:99}
+.tab{flex:1;padding:10px 2px;text-align:center;font-size:10.5px;font-weight:700;color:var(--mut);cursor:pointer}
+.tab.act{color:var(--grn);border-top:3px solid var(--grn)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}
+.bdg{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;background:var(--line);display:inline-block}
+.bg-g{background:rgba(16,185,129,.2);color:#34d399}.bg-b{background:rgba(56,189,248,.2);color:#38bdf8}.bg-w{background:rgba(245,158,11,.2);color:#fbbf24}.bg-r{background:rgba(239,68,68,.2);color:#f87171}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:none}
+.r-btn{width:auto;padding:7px 10px;margin:0;font-size:11.5px}
+.cbox{background:var(--dark);border:1px solid var(--line);border-radius:11px;padding:11px;margin-bottom:8px}
+.team-card{background:var(--dark);border:1px solid var(--line);border-radius:12px;padding:11px;text-align:center;cursor:pointer}
+.team-card.taken{opacity:0.45;cursor:not-allowed}
+.log{font-size:12px;padding:7px 0;border-bottom:1px solid var(--line)}
+.hid{display:none!important}
+.bar{width:100%;height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:5px}
+.fill{height:100%;background:var(--grn)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="loginBox" class="card" style="text-align:center;padding:22px 14px">
+    <div style="font-size:38px">⚽🔐</div>
+    <h2>Kulüp Başkanı Online</h2>
+    <p style="color:var(--mut);font-size:12.5px">Oda kodunu, kullanıcı adını ve şifreni girerek devam et.</p>
+    <input id="rIn" placeholder="Oda Kodu (Örn: OASIS1)" style="text-transform:uppercase">
+    <input id="uIn" placeholder="Kullanıcı Adı (Örn: goker)">
+    <input id="pIn" type="password" placeholder="Şifre">
+    <button class="btn" id="loginBtn">Giriş Yap / Kayıt Ol</button>
+    <div id="errBox" style="color:var(--red);font-size:12px;margin-top:8px"></div>
+  </div>
+
+  <div id="pickBox" class="card hid">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>🎁 Kulübünü Seç (Kapalı Kutu)</h3>
+      <button onclick="logout()" style="background:none;border:none;color:var(--mut);font-size:11px">Çıkış</button>
+    </div>
+    <p style="color:var(--mut);font-size:12px;margin-bottom:10px">Takımların <b>bütçesi ve kadro gücü gizlidir!</b> Seçtiğin an şansına ne geldiğini göreceksin.</p>
+    <div class="g2" id="teamGrid"></div>
+  </div>
+
+  <div id="gameBox" class="hid">
+    <div class="card" style="padding:11px 13px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div><span class="bdg" id="dRoom">ODA</span> <span class="bdg bg-g" id="dWeek">HAFTA 1</span></div>
+        <button onclick="logout()" style="background:none;border:none;color:var(--mut);font-size:11px">Çıkış</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px">
+        <div><h2 id="dClub" style="margin:0;font-size:18px">Kulüp</h2><div id="dPres" style="font-size:11px;color:var(--mut)">Başkan</div></div>
+        <div style="text-align:right"><div style="font-size:10px;color:var(--mut)">Haftalık Net</div><div id="dCash" style="font-size:13px;font-weight:800">+0 M€</div></div>
+      </div>
+    </div>
+
+    <div class="g4">
+      <div class="st"><div class="st-l">Kasa</div><div class="st-v" id="sBud" style="color:var(--grn)">0</div></div>
+      <div class="st"><div class="st-l">Kadro Gücü</div><div class="st-v" id="sPow" style="color:var(--blu)">60</div></div>
+      <div class="st"><div class="st-l">Taraftar</div><div class="st-v" id="sMor" style="color:var(--wrn)">%70</div></div>
+      <div class="st"><div class="st-l">Stadyum</div><div class="st-v" id="sStd" style="color:var(--pur)">10B</div></div>
+    </div>
+
+    <div id="tOffice">
+      <div class="card">
+        <h3>🏢 Tesis, Stadyum & Bilet</h3>
+        <div class="row"><div><b>🏟️ Stadyum Büyüt (+5.000)</b><div style="font-size:11px;color:var(--mut)">Maç günü gelirini kalıcı artırır.</div></div><button class="btn r-btn" id="bStd">8 M€</button></div>
+        <div class="row"><div><b>🏋️ Altyapı & Tesis (+1 Tüm Kadro)</b><div style="font-size:11px;color:var(--mut)">Tüm oyuncuların gücünü +1 artırır.</div></div><button class="btn r-btn" id="bFac">10 M€</button></div>
+        <div class="row"><div><b>🎟️ Bilet Politikası</b><div style="font-size:11px;color:var(--mut)">Ucuz bilet moral, pahalı bilet para getirir.</div></div>
+          <select id="selTck" style="width:auto;margin:0;padding:7px;font-size:12px">
+            <option value="low">Ucuz (15€)</option><option value="normal" selected>Normal (30€)</option><option value="high">Pahalı (50€)</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <h3>⏱️ Hafta Sonu Kontrolü</h3>
+        <p style="font-size:11.5px;color:var(--mut);margin:0 0 8px 0" id="rdyTxt">Hamlelerini yap ve hazır ver.</p>
+        <button class="btn b-wrn" id="bRdy">✅ Hamlelerim Tamam (Hazırım)</button>
+        <button class="btn b-red hid" id="bSim">⚽ HAFTAYI OYNAT (12 Takımlı Lig)</button>
+      </div>
+    </div>
+
+    <div id="tSquad" class="hid">
+      <div class="card"><h3>🛒 Canlı Transfer Pazarı</h3><div id="marketList"></div></div>
+      <div class="card"><h3>👕 Kulüp Kadrosu (İlk 11)</h3><div id="squadList"></div></div>
+    </div>
+
+    <div id="tCoach" class="hid">
+      <div class="card"><h3>👔 Mevcut Teknik Direktör</h3><div id="curC"></div></div>
+      <div class="card"><h3>📋 Teknik Direktör Pazarı</h3><div id="cList"></div></div>
+    </div>
+
+    <div id="tStaff" class="hid">
+      <div class="card"><h3>💼 Kulüp Çalışanları (Sv. 1-5)</h3><div id="sList"></div></div>
+    </div>
+
+    <div id="tLeague" class="hid">
+      <div class="card"><h3>🏆 Süper Lig Puan Durumu</h3><table><thead><tr><th>#</th><th>Kulüp / Başkan</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody id="stBody"></tbody></table></div>
+      <div class="card"><h3>📰 Spor Basını & Kriz Haberleri</h3><div id="nBox"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="tabs hid" id="bTabs">
+  <div class="tab act" data-t="Office">🏢 Ofis</div>
+  <div class="tab" data-t="Squad">👕 Kadro</div>
+  <div class="tab" data-t="Coach">👔 Hoca</div>
+  <div class="tab" data-t="Staff">💼 Ekip</div>
+  <div class="tab" data-t="League">🏆 Lig</div>
+</div>
+
+<script src="data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
