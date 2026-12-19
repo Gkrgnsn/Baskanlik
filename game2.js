@@ -19,8 +19,48 @@ function render() {
   $('dRoom').innerText = 'ODA: ' + room; $('dWeek').innerText = 'HAFTA ' + data.week;
   $('dClub').innerHTML = `<div style="display:flex;align-items:center;gap:8px">${getCrest(me, 32)}<span>${me.name}</span></div>`;
   $('dClub').style.color = me.color; $('dPres').innerText = `Başkan: ${user} • ${mc.name}`;
-  const cf = cash(me); $('dCash').innerText = (cf>=0?'+':'') + cf + ' M€'; $('dCash').style.color = cf>=0?'var(--grn)':'var(--red)';
-  $('sBud').innerText = me.budget.toFixed(1)+'M'; $('sPow').innerText = pow; $('sMor').innerText = '%'+me.morale; $('sStd').innerText = (me.stadium/1000)+'B';
+  const loanPay = (me.loanWeeks || 0) > 0 ? 2.2 : 0;
+  const cf = +(cash(me) - loanPay).toFixed(1);
+  $('dCash').innerText = (cf>=0?'+':'') + cf + ' M€'; $('dCash').style.color = cf>=0?'var(--grn)':'var(--red)';
+  $('sBud').innerText = me.budget.toFixed(1)+'M'; $('sBud').style.color = me.budget < 0 ? 'var(--red)' : 'var(--grn)';
+  $('sPow').innerText = pow; $('sMor').innerText = '%'+me.morale; $('sStd').innerText = (me.stadium/1000)+'B';
+
+  // BAŞKANLIK İKİLEMİ KARTI
+  const dilBox = $('dilemmaBox');
+  if (me.activeDilemma) {
+    const d = DILEMMAS.find(x => x.id === me.activeDilemma);
+    if (d) {
+      dilBox.classList.remove('hid');
+      dilBox.innerHTML = `<div style="font-weight:800;color:var(--wrn);font-size:14px;margin-bottom:4px">⚡ ACİL BAŞKANLIK KARARI</div>
+        <div style="font-weight:700;font-size:13.5px;margin-bottom:4px">${d.title}</div>
+        <div style="font-size:12px;color:#e2e8f0;margin-bottom:8px">${d.text}</div>
+        <div class="g2">
+          <button class="btn" style="margin:0;font-size:11.5px" ${me.ready?'disabled':''} onclick="resolveDil(true)">✅ ${d.yesText}</button>
+          <button class="btn b-red" style="margin:0;font-size:11.5px" ${me.ready?'disabled':''} onclick="resolveDil(false)">❌ ${d.noText}</button>
+        </div>`;
+    } else dilBox.classList.add('hid');
+  } else dilBox.classList.add('hid');
+
+  // SPONSORLUK KUTUSU
+  const spBox = $('sponsorBox');
+  if (!me.sponsor) {
+    spBox.innerHTML = `<h3>🤝 Ana Forma Sponsoru Seç (Peşin Nakit)</h3>
+      <p style="font-size:11px;color:var(--mut);margin-bottom:8px">Sezonluk sponsorunu seçerek kasaya anında nakit sokabilirsin.</p>` +
+      SPONSORS.map(s => `<div class="row"><div><b>${s.name}</b><div style="font-size:11px;color:var(--mut)">${s.desc}</div></div>
+      <button class="btn r-btn b-blu" ${me.ready?'disabled':''} onclick="signSponsor('${s.id}')">+${s.advance} M€</button></div>`).join('');
+  } else {
+    const sp = SPONSORS.find(x => x.id === me.sponsor);
+    spBox.innerHTML = `<h3>🤝 Aktif Sponsor: <span style="color:var(--blu)">${sp ? sp.name : ''}</span></h3>
+      <div style="font-size:11.5px;color:var(--mut)">${sp ? sp.desc : ''}</div>`;
+  }
+
+  // BANKA & KAYYUM KUTUSU
+  const lw = me.loanWeeks || 0;
+  $('bankBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+    <div><b>🏦 Kulüp Bankası & Mali Denetim</b><div style="font-size:11px;color:var(--mut)">${lw > 0 ? `Aktif Kredi: Kalan ${lw} hafta (Haftalık -2.2 M€ taksit)` : 'Kasa -20 M€ altına düşerse kayyum atanır (-6 Puan)!'}</div></div>
+    <button class="btn r-btn b-wrn" ${(lw > 0 || me.ready)?'disabled':''} onclick="takeLoan()">${lw > 0 ? 'Borçlu' : '+15 M€ Kredi'}</button>
+  </div>`;
+
   $('bStd').disabled = me.budget<8||me.ready; $('bFac').disabled = me.budget<10||me.ready;
   $('selTck').value = me.ticket||'normal'; $('selTck').disabled = me.ready;
   $('bRdy').innerText = me.ready ? '⏳ Bekleniyor (İptal Et)' : '✅ Hamlelerim Tamam (Hazırım)';
@@ -56,13 +96,42 @@ function render() {
 }
 window.pickTeam = async tid => {
   const t = data.teams[tid]; if (t.owner) return alert("Bu kulüp alındı!");
-  await dbPatch(`rooms_v14/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false });
+  const randDil = DILEMMAS[Math.floor(Math.random()*DILEMMAS.length)].id;
+  await dbPatch(`rooms_v14/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false, activeDilemma:randDil });
   await dbPatch(`rooms_v14/${room}/users/${user}`, { teamId:tid });
   const n = data.news || []; n.unshift(`✍️ ${user}, ${t.name} kulübünün yeni başkanı oldu! (Kasa: ${t.budget} M€)`);
   await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
 };
 
 const myTid = () => data.users[user].teamId;
+
+window.resolveDil = async isYes => {
+  const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
+  const d = DILEMMAS.find(x => x.id === me.activeDilemma);
+  if (!d) return;
+  const msg = isYes ? d.applyYes(me) : d.applyNo(me);
+  me.activeDilemma = null;
+  await dbPatch(`rooms_v14/${room}/teams/${me.id}`, me);
+  const n = data.news || []; n.unshift(`⚡ KARAR: ${msg}`);
+  await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
+};
+
+window.signSponsor = async spId => {
+  const me = data.teams[myTid()], sp = SPONSORS.find(x => x.id === spId);
+  if (!sp || me.sponsor) return;
+  await dbPatch(`rooms_v14/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), sponsor:sp.id });
+  const n = data.news || []; n.unshift(`🤝 SPONSORLUK: ${me.name}, ${sp.name} ile anlaştı (+${sp.advance} M€ peşin)!`);
+  await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
+};
+
+window.takeLoan = async () => {
+  const me = data.teams[myTid()];
+  if ((me.loanWeeks || 0) > 0) return;
+  await dbPatch(`rooms_v14/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
+  const n = data.news || []; n.unshift(`🏦 KREDİ: ${me.name} bankadan 15 M€ acil kredi çekti (8 hafta boyunca -2.2 M€ taksit).`);
+  await dbPatch(`rooms_v14/${room}`, { news:n.slice(0,30) }); refresh();
+};
+
 $('bStd').onclick = async () => { const me=data.teams[myTid()]; if(me.budget>=8){ await dbPatch(`rooms_v14/${room}/teams/${me.id}`,{budget:+(me.budget-8).toFixed(1),stadium:me.stadium+5000}); refresh(); } };
 $('bFac').onclick = async () => {
   const me=data.teams[myTid()]; if(me.budget<10) return;
@@ -106,22 +175,48 @@ $('bSim').onclick = async () => {
     else{a.drawn++;b.drawn++;a.pts++;b.pts++;}
     logs.push(`⚽ ${a.name} ${gA} - ${gB} ${b.name}`);
   }
+
+  const nextWeek = data.week + 1;
+  const sortedNow = Object.values(teams).sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga));
+
   keys.forEach(k=>{
-    const t=teams[k], c=getC(t.coachId), st=t.staff||{scout:1,finance:1,medical:1,youth:1};
+    const t=teams[k], c=getC(t.coachId);
     if(t.ticket==='low') t.morale=Math.min(100,t.morale+3);
     if(t.ticket==='high') t.morale=Math.max(15,t.morale-4);
     t.morale=Math.max(15,Math.min(100,t.morale+c.mor));
     if(c.id==='c5' && t.squad?.length){ t.squad[0].ovr = Math.min(95, t.squad[0].ovr+1); }
-    if(!t.isBot && Math.random()<.4){
-      const r=Math.floor(Math.random()*3);
-      if(r===0){t.budget=+(t.budget+2.5).toFixed(1);logs.push(`🤝 ${t.name} sürpriz sponsorluk imzaladı (+2.5 M€).`);}
-      else if(r===1){t.morale=Math.max(15,t.morale-5);logs.push(`🔥 ${t.name} hocası ${c.name} basında yönetimi eleştirdi (-%5 Moral).`);}
-      else{t.morale=Math.min(100,t.morale+5);logs.push(`📣 ${t.name} taraftarları şehri bayraklarla donattı (+%5 Moral).`);}
+
+    let loanPay = 0;
+    if ((t.loanWeeks || 0) > 0) { loanPay = 2.2; t.loanWeeks -= 1; }
+    t.budget = +(t.budget + cash(t) - loanPay).toFixed(1);
+
+    // 10. HAFTA SPONSORLUK DENETİMİ
+    if (nextWeek === 11 && t.sponsor && !t.sponsorChecked) {
+      const sp = SPONSORS.find(x => x.id === t.sponsor);
+      const rank = sortedNow.findIndex(x => x.id === t.id) + 1;
+      t.sponsorChecked = true;
+      if (sp && sp.penalty > 0 && rank > sp.targetRank) {
+        t.budget = +(t.budget - sp.penalty).toFixed(1);
+        logs.push(`⚠️ SPONSOR CEZASI: ${t.name} hedefi (${sp.targetRank}. sıra) tutturamadı ve ${sp.penalty} M€ ceza ödedi!`);
+      } else if (sp && sp.penalty > 0) {
+        logs.push(`🏆 SPONSOR PRİMİ: ${t.name} hedefini başarıyla tutturdu!`);
+      }
     }
-    t.budget=+(t.budget+cash(t)).toFixed(1);
-    if(!t.isBot) t.ready=false;
+
+    // KAYYUM & PUAN SİLME KONTROLÜ
+    if (!t.isBot && t.budget < -20) {
+      t.pts = Math.max(0, t.pts - 6);
+      t.budget = -10;
+      logs.push(`🚨 KAYYUM ŞOKU: ${t.name} aşırı borçlandığı için federasyon -6 Puan sildi!`);
+    }
+
+    if(!t.isBot) {
+      t.ready = false;
+      t.activeDilemma = DILEMMAS[Math.floor(Math.random()*DILEMMAS.length)].id;
+    }
   });
-  await dbPatch(`rooms_v14/${room}`,{week:data.week+1,teams:teams,news:[...logs,...(data.news||[])].slice(0,35)}); refresh();
+
+  await dbPatch(`rooms_v14/${room}`,{week:nextWeek,teams:teams,news:[...logs,...(data.news||[])].slice(0,35)}); refresh();
 };
 
 document.querySelectorAll('.tab').forEach(el => el.onclick = () => {
