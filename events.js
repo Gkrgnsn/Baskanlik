@@ -46,7 +46,9 @@ const DILEMMAS = [
       return `${t.name} transferi tamamladı.`;
     },
     applyNo: (t) => { t.morale = Math.min(100, t.morale+7); return `${t.name} astronomik teklifi elinin tersiyle itti; tribünler mest oldu!`; }
-  },
+  }
+];
+DILEMMAS.push(
   {
     id:"d4", title:"🧾 Vergi Müfettişleri Baskını!",
     getDesc: () => "Maliye müfettişleri geçmiş dönem transfer sözleşmelerinde usulsüzlük tespit etti. Ya uzlaşma ödeyeceksin ya da itiraz edip puan silme riskine gireceksin.",
@@ -75,12 +77,18 @@ const DILEMMAS = [
     },
     applyNo: (t) => { t.trust = Math.max(10, (t.trust??75)-10); return `${t.name} yönetimi hocanın transfer talebini reddetti.`; }
   }
-];
+);
 
 const SPONSORS = [
   { id:"sp_safe", name:"🛡️ Yerel Banka (Güvenli)", advance:5, targetRank:12, penalty:0, desc:"Peşin 5 M€ verir. Lig sıralaması şartı yoktur." },
   { id:"sp_top4", name:"🚀 Global Havayolu (Hedefli)", advance:14, targetRank:4, penalty:18, desc:"Peşin 14 M€ verir! Şart: 10. haftada İlk 4'te olmak (Olmazsa 18 M€ ceza)." },
   { id:"sp_champ", name:"👑 Dev Holding (Şampiyonluk)", advance:22, targetRank:1, penalty:28, desc:"Peşin 22 M€ verir! Şart: 10. haftada Lider olmak (Olmazsa 28 M€ ceza)." }
+];
+
+const PRESS_OPTS = [
+  { id:"calm", label:"🕊️ Sakin & Profesyonel", desc:"+2 Hoca Güveni, risk yok." },
+  { id:"ref", label:"🔥 Hakemlere Gözdağı", desc:"+5 Taraftar Morali, ama %35 ihtimalle -1.5 M€ PFDK cezası!" },
+  { id:"hype", label:"📣 Şampiyonluk Sözü", desc:"Kazanırsan +8 Moral, kaybedersen -8 Moral ve -5 Güven!" }
 ];
 
 function buildIntelReport(t) {
