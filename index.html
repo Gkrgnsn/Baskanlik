@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-  <script>window.onerror = function(m, u, l) { alert("Hata: " + m + "\nDosya: " + u + "\nSatır: " + l); };</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kulüp Başkanı Simülasyonu</title>
+<script>window.onerror = function(m, u, l) { console.log(m, u, l); };</script>
 <style>
 :root{--bg:#0b1120;--card:#1e293b;--dark:#0f172a;--line:#334155;--grn:#10b981;--blu:#38bdf8;--red:#ef4444;--wrn:#f59e0b;--pur:#a855f7;--txt:#f8fafc;--mut:#94a3b8}
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
@@ -22,15 +22,15 @@ input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--l
 .st{background:var(--dark);padding:8px 4px;border-radius:10px;text-align:center}
 .st-l{font-size:10px;color:var(--mut)}.st-v{font-size:14px;font-weight:800;margin-top:2px}
 .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid var(--line);z-index:99}
-.tab{flex:1;padding:10px 2px;text-align:center;font-size:10.5px;font-weight:700;color:var(--mut);cursor:pointer}
+.tab{flex:1;padding:10px 1px;text-align:center;font-size:10px;font-weight:700;color:var(--mut);cursor:pointer}
 .tab.act{color:var(--grn);border-top:3px solid var(--grn)}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
 .bdg{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;background:var(--line);display:inline-block}
 .bg-g{background:rgba(16,185,129,.2);color:#34d399}.bg-b{background:rgba(56,189,248,.2);color:#38bdf8}.bg-w{background:rgba(245,158,11,.2);color:#fbbf24}.bg-r{background:rgba(239,68,68,.2);color:#f87171}.bg-p{background:rgba(168,85,247,.2);color:#c084fc}
 .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:none}
-.r-btn{width:auto;padding:7px 10px;margin:0;font-size:11.5px}
+.r-btn{width:auto;padding:7px 9px;margin:0;font-size:11px}
 .cbox{background:var(--dark);border:1px solid var(--line);border-radius:11px;padding:11px;margin-bottom:8px}
 .team-card{background:var(--dark);border:1px solid var(--line);border-radius:12px;padding:11px;text-align:center;cursor:pointer}
 .team-card.taken{opacity:0.45;cursor:not-allowed}
@@ -45,8 +45,8 @@ th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}
   <div id="loginBox" class="card" style="text-align:center;padding:22px 14px">
     <div style="font-size:38px">⚽🎩</div>
     <h2>Kulüp Başkanı Simülasyonu</h2>
-    <p style="color:var(--mut);font-size:12.5px">Sahaya değil; egolara, skandallara, scout raporlarına ve bütçeye hükmet!</p>
-    <input id="rIn" placeholder="Oda Kodu (Örn: GERCEKLIG)" style="text-transform:uppercase">
+    <p style="color:var(--mut);font-size:12.5px">Anasayfa özeti, gol/asist krallığı, basın toplantıları ve canlı transfer pazarlığı!</p>
+    <input id="rIn" placeholder="Oda Kodu (Örn: SUPERLIG1)" style="text-transform:uppercase">
     <input id="uIn" placeholder="Kullanıcı Adı (Örn: goker)">
     <input id="pIn" type="password" placeholder="Şifre">
     <button class="btn" id="loginBtn">Giriş Yap / Kayıt Ol</button>
@@ -58,10 +58,9 @@ th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}
       <h3>🎁 Kulübünü Seç (Kapalı Kutu)</h3>
       <button onclick="logout()" style="background:none;border:none;color:var(--mut);font-size:11px">Çıkış</button>
     </div>
-    <p style="color:var(--mut);font-size:12px;margin-bottom:10px">Takımların <b>bütçesi, borcu ve kadro karakteri gizlidir!</b> Seçtiğin an kulübün gerçek yüzüyle karşılaşacaksın.</p>
+    <p style="color:var(--mut);font-size:12px;margin-bottom:10px">Takımların <b>bütçesi, borcu ve kadro karakteri gizlidir!</b></p>
     <div class="g2" id="teamGrid"></div>
   </div>
-
   <div id="gameBox" class="hid">
     <div class="card" style="padding:11px 13px">
       <div style="display:flex;justify-content:space-between;align-items:center">
@@ -81,9 +80,16 @@ th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}
       <div class="st"><div class="st-l">Stadyum</div><div class="st-v" id="sStd" style="color:var(--pur)">10B</div></div>
     </div>
 
-    <div id="tOffice">
+    <div id="tHome">
       <div id="dilemmaBox" class="card hid" style="border:1.5px solid var(--wrn);background:rgba(245,158,11,.08)"></div>
+      <div id="offerInbox" class="card hid" style="border:1.5px solid var(--blu);background:rgba(56,189,248,.08)"></div>
+      <div class="card" id="homeSummaryBox"></div>
+      <div class="card" id="pressBox"></div>
       <div class="card" id="intelBox"></div>
+      <div class="card" id="museumBox"></div>
+    </div>
+
+    <div id="tOffice" class="hid">
       <div class="card" id="sponsorBox"></div>
       <div class="card" id="bankBox"></div>
       <div class="card">
@@ -100,19 +106,19 @@ th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}
         <h3>⏱️ Hafta Sonu Kontrolü</h3>
         <p style="font-size:11.5px;color:var(--mut);margin:0 0 8px 0" id="rdyTxt">Kararlarını ver ve hazır ol.</p>
         <button class="btn b-wrn" id="bRdy">✅ Kararlarım Tamam (Hazırım)</button>
-        <button class="btn b-red hid" id="bSim">⚽ HAFTAYI OYNAT (Maçlar & Krizler)</button>
+        <button class="btn b-red hid" id="bSim">⚽ HAFTAYI OYNAT (Maçlar & İstatistikler)</button>
       </div>
     </div>
 
-        <div id="tSquad" class="hid">
+    <div id="tSquad" class="hid">
       <div class="card" id="pitchBox"></div>
       <div class="card">
         <h3>🕵️ Scout & Transfer Pazarı</h3>
-        <p style="font-size:11px;color:var(--mut);margin-bottom:8px" id="scoutHint">Scout seviyesi arttıkça oyuncuların gizli karakterleri açığa çıkar!</p>
+        <p style="font-size:11px;color:var(--mut);margin-bottom:8px" id="scoutHint"></p>
         <div id="marketList"></div>
       </div>
       <div class="card">
-        <h3>👕 Kulüp Kadrosu & Soyunma Odası</h3>
+        <h3>👕 Kulüp Kadrosu & Sözleşmeler</h3>
         <div class="g3">
           <button class="btn r-btn" id="subA" onclick="setSubTab('A')">A Takım</button>
           <button class="btn r-btn b-sec" id="subRES" onclick="setSubTab('RES')">Rezerv</button>
@@ -125,24 +131,31 @@ th,td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--line)}
     <div id="tCoach" class="hid">
       <div class="card"><h3>👔 Mevcut Teknik Direktör</h3><div id="curC"></div></div>
       <div class="card"><h3>📋 Teknik Direktör Pazarı</h3><div id="cList"></div></div>
-    </div>
-
-    <div id="tStaff" class="hid">
       <div class="card"><h3>💼 Kulüp Çalışanları (Sv. 1-5)</h3><div id="sList"></div></div>
     </div>
 
     <div id="tLeague" class="hid">
-      <div class="card"><h3>🏆 Süper Lig Puan Durumu</h3><table><thead><tr><th>#</th><th>Kulüp / Başkan</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody id="stBody"></tbody></table></div>
-      <div class="card"><h3>📰 Spor Basını & Magazin Gündemi</h3><div id="nBox"></div></div>
+      <div class="card">
+        <h3>🏆 Süper Lig & Oyuncu İstatistikleri</h3>
+        <div class="g3">
+          <button class="btn r-btn" id="lSubTab" onclick="setLeagueTab('tab')">Puan Durumu</button>
+          <button class="btn r-btn b-sec" id="lSubStats" onclick="setLeagueTab('stats')">⚽ Gol & Asist</button>
+          <button class="btn r-btn b-sec" id="lSubScout" onclick="setLeagueTab('scout')">🤝 Teklif At</button>
+        </div>
+        <div id="leagueTabBox"><table><thead><tr><th>#</th><th>Kulüp / Başkan</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody id="stBody"></tbody></table></div>
+        <div id="leagueStatsBox" class="hid"></div>
+        <div id="leagueScoutBox" class="hid"></div>
+      </div>
+      <div class="card"><h3>📰 Spor Basını & Ödül Gündemi</h3><div id="nBox"></div></div>
     </div>
   </div>
 </div>
 
 <div class="tabs hid" id="bTabs">
-  <div class="tab act" data-t="Office">🏢 Ofis</div>
+  <div class="tab act" data-t="Home">🏠 Özet</div>
+  <div class="tab" data-t="Office">🏢 Ofis</div>
   <div class="tab" data-t="Squad">👕 Kadro</div>
-  <div class="tab" data-t="Coach">👔 Hoca</div>
-  <div class="tab" data-t="Staff">💼 Ekip</div>
+  <div class="tab" data-t="Coach">👔 Kadro/Ekip</div>
   <div class="tab" data-t="League">🏆 Lig</div>
 </div>
 
