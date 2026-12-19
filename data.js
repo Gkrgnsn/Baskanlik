@@ -78,3 +78,43 @@ function getCrest(t, size=34) {
   const uid = (t?.id || "x") + "_" + Math.floor(Math.random()*9999);
   return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="vertical-align:middle;flex-shrink:0"><defs><clipPath id="cp_${uid}"><path d="M32 4 L56 14 V32 C56 47 45 56 32 60 C19 56 8 47 8 32 V14 Z"/></clipPath></defs><g clip-path="url(#cp_${uid})"><rect x="0" y="0" width="32" height="64" fill="${c1}"/><rect x="32" y="0" width="32" height="64" fill="${c2}"/></g><path d="M32 4 L56 14 V32 C56 47 45 56 32 60 C19 56 8 47 8 32 V14 Z" fill="none" stroke="#f8fafc" stroke-width="3"/><circle cx="32" cy="31" r="14" fill="rgba(15,23,42,0.75)"/><text x="32" y="37" font-size="17" text-anchor="middle" fill="#fff">${ic}</text></svg>`;
 }
+function renderPitch(t, coach) {
+  const forms = {
+    c0: { name: "4-4-2 Dengeli", pos: [[50,90],[18,72],[39,75],[61,75],[82,72],[18,48],[39,50],[61,50],[82,48],[36,22],[64,22]] },
+    c1: { name: "4-3-3 Gegenpress", pos: [[50,90],[16,72],[38,75],[62,75],[84,72],[28,50],[50,54],[72,50],[20,24],[50,18],[80,24]] },
+    c2: { name: "5-3-2 Katı Savunma", pos: [[50,90],[14,68],[32,76],[50,78],[68,76],[86,68],[28,50],[50,52],[72,50],[36,24],[64,24]] },
+    c3: { name: "4-2-3-1 Tiki-Taka", pos: [[50,90],[18,72],[39,75],[61,75],[82,72],[36,56],[64,56],[20,36],[50,34],[80,36],[50,16]] },
+    c4: { name: "4-2-4 Kaos Hücum", pos: [[50,90],[18,72],[39,75],[61,75],[82,72],[36,52],[64,52],[16,24],[38,20],[62,20],[84,24]] },
+    c5: { name: "3-4-3 Dinamik", pos: [[50,90],[26,75],[50,77],[74,75],[16,50],[38,52],[62,52],[84,50],[22,24],[50,18],[78,24]] }
+  };
+  const f = forms[coach?.id] || forms.c0;
+  const aTeam = (t?.squad || []).filter(p => p.tier === 'A')
+    .map(p => ({ ...p, eff: p.ovr + getCoachRel(coach, p).score }))
+    .sort((a, b) => b.eff - a.eff).slice(0, 11);
+
+  const dots = f.pos.map((xy, i) => {
+    const p = aTeam[i];
+    if (!p) return "";
+    const rel = getCoachRel(coach, p).score;
+    const ring = rel < 0 ? "#ef4444" : (rel > 0 ? "#34d399" : "#f8fafc");
+    const bg = i === 0 ? "#f59e0b" : (t.color || "#10b981");
+    const shortName = p.name.split(" ")[1] || p.name;
+    return `<div style="position:absolute;left:${xy[0]}%;top:${xy[1]}%;transform:translate(-50%,-50%);text-align:center;width:64px">
+      <div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:${bg};border:2.5px solid ${ring};color:#0f172a;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.6)">${p.ovr}</div>
+      <div style="background:rgba(15,23,42,.85);color:#fff;font-size:9.5px;font-weight:700;padding:1px 4px;border-radius:4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${shortName}</div>
+    </div>`;
+  }).join("");
+
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h3 style="margin:0">🏟️ Hocanın Saha Dizilişi</h3>
+    <span class="bdg bg-g">${f.name}</span>
+  </div>
+  <div style="position:relative;width:100%;height:330px;background:repeating-linear-gradient(0deg,#15803d,#15803d 27px,#166534 27px,#166534 54px);border:2px solid rgba(255,255,255,.5);border-radius:12px;overflow:hidden">
+    <div style="position:absolute;top:50%;left:0;right:0;height:2px;background:rgba(255,255,255,.4)"></div>
+    <div style="position:absolute;top:50%;left:50%;width:66px;height:66px;border:2px solid rgba(255,255,255,.4);border-radius:50%;transform:translate(-50%,-50%)"></div>
+    <div style="position:absolute;top:0;left:25%;right:25%;height:42px;border:2px solid rgba(255,255,255,.4);border-top:none"></div>
+    <div style="position:absolute;bottom:0;left:25%;right:25%;height:42px;border:2px solid rgba(255,255,255,.4);border-bottom:none"></div>
+    ${dots}
+  </div>
+  <div style="font-size:10.5px;color:var(--mut);margin-top:6px;text-align:center">🟢 Yeşil halka: Hocanın gözdesi • 🔴 Kırmızı halka: Hocayla sorunlu</div>`;
+}
