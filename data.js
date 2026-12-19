@@ -8,9 +8,9 @@ const COACHES = [
 ];
 
 const STAFFS = [
-  {k:"scout",t:"🕵️ Baş Scout (İstihbarat)",d:"Transfer pazarındaki oyuncuların gizli karakterlerini açığa çıkarır ve fiyatı %8 düşürür.",c:4},
+  {k:"scout",t:"🕵️ Baş Scout (İstihbarat)",d:"Transfer pazarındaki oyuncuların gizli karakterlerini ve sözleşme detaylarını açığa çıkarır, fiyatı %8 düşürür.",c:4},
   {k:"finance",t:"💰 Finans Müdürü",d:"Haftalık sponsorluk gelirini seviye başı +0.8 M€ artırır.",c:4},
-  {k:"medical",t:"🩺 Sağlık Ekibi",d:"Sakatlığa meyilli oyuncuları korur ve maçlarda +1 istikrar sağlar.",c:3.5},
+  {k:"medical",t:"🩺 Sağlık Ekibi",d:"Sakatlık sürelerini kısaltır ve maçlarda +1 istikrar sağlar.",c:3.5},
   {k:"youth",t:"🌱 Altyapı Direktörü",d:"U19 Akademi ve Rezerv oyuncuların haftalık gelişim hızını katlar.",c:3.5}
 ];
 
@@ -33,7 +33,7 @@ const FIRST_NAMES = ["Arda","Kaan","Emir","Mert","Bora","Kerem","Yusuf","Can","O
 const LAST_NAMES = ["Yılmaz","Kaya","Demir","Şahin","Çelik","Yıldız","Öztürk","Aydın","Özdemir","Arslan","Doğan","Kılıç","Aslan","Çetin","Koç","Kurt","Özkan","Şimşek","Polat","Keskin","Valdes","Novak","Koric","Lind","Holm","Ferra","Petrov","Vane","Bellini","Silva","Costa","Drakos","Haddad","Ristic","Tomic","Mendez"];
 const PERSONALITIES = ["Profesyonel","Hovarda","Egoist","Aidiyetli","Sakatlığa Meyilli","Çalışkan"];
 
-function genPlayer(tier, minOvr, maxOvr, minAge, maxAge) {
+function genPlayer(tier, minOvr, maxOvr, minAge, maxAge, currentWeek=1) {
   const fn = FIRST_NAMES[Math.floor(Math.random()*FIRST_NAMES.length)];
   const ln = LAST_NAMES[Math.floor(Math.random()*LAST_NAMES.length)];
   const pos = ["KL","DF","DF","OS","OS","FV"][Math.floor(Math.random()*6)];
@@ -41,13 +41,16 @@ function genPlayer(tier, minOvr, maxOvr, minAge, maxAge) {
   const age = minAge + Math.floor(Math.random()*(maxAge - minAge + 1));
   const pot = Math.min(96, ovr + (age <= 20 ? 8 + Math.floor(Math.random()*10) : (age <= 24 ? 3 + Math.floor(Math.random()*5) : 0)));
   const pers = PERSONALITIES[Math.floor(Math.random()*PERSONALITIES.length)];
+  const contract = tier === "U19" ? 3 : (1 + Math.floor(Math.random()*4));
+  const joined = currentWeek === 1 ? `202${2 + Math.floor(Math.random()*5)} Yazı` : `Hafta ${currentWeek}`;
+  const wage = +(ovr * 0.0045).toFixed(2);
   return {
     id: "p_" + Math.random().toString(36).substr(2,7),
     name: `${fn} ${ln}`, pos, age, ovr, pot, tier, pers,
+    contract, joined, wage, form: 0, injury: 0,
     val: +((ovr * 0.13) + (pot - ovr)*0.18).toFixed(1)
   };
 }
-
 function getCoachRel(coach, p) {
   if (!coach || !p) return { label:"😐 Nötr", cls:"bdg", score:0 };
   if ((p.pers === "Hovarda" || p.pers === "Egoist") && coach.strict >= 4) return { label:"😡 Sevmiyor", cls:"bdg bg-r", score:-2 };
@@ -59,16 +62,16 @@ function getCoachRel(coach, p) {
 function buildSquad(t) {
   const base = t.budget >= 35 ? 77 : (t.budget >= 20 ? 72 : 67);
   const list = [];
-  for(let i=0; i<11; i++) list.push(genPlayer("A", base, base+6, 22, 33));
-  for(let i=0; i<5; i++) list.push(genPlayer("A", base-5, base-1, 20, 31));
-  for(let i=0; i<4; i++) list.push(genPlayer("RES", base-9, base-4, 19, 23));
-  for(let i=0; i<4; i++) list.push(genPlayer("U19", 56, 65, 16, 18));
+  for(let i=0; i<11; i++) list.push(genPlayer("A", base, base+6, 22, 33, 1));
+  for(let i=0; i<5; i++) list.push(genPlayer("A", base-5, base-1, 20, 31, 1));
+  for(let i=0; i<4; i++) list.push(genPlayer("RES", base-9, base-4, 19, 23, 1));
+  for(let i=0; i<4; i++) list.push(genPlayer("U19", 56, 65, 16, 18, 1));
   return list;
 }
 
-function genMarket() {
+function genMarket(w=1) {
   const m = [];
-  for(let i=0; i<10; i++) m.push(genPlayer("MKT", 73, 88, 18, 34));
+  for(let i=0; i<10; i++) m.push(genPlayer("MKT", 72, 89, 18, 34, w));
   return m;
 }
 
@@ -89,8 +92,8 @@ function renderPitch(t, coach) {
     c5: { name: "3-4-3 Dinamik", pos: [[50,90],[26,75],[50,77],[74,75],[16,50],[38,52],[62,52],[84,50],[22,24],[50,18],[78,24]] }
   };
   const f = forms[coach?.id] || forms.c0;
-  const aTeam = (t?.squad || []).filter(p => p.tier === 'A')
-    .map(p => ({ ...p, eff: p.ovr + getCoachRel(coach, p).score }))
+  const aTeam = (t?.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0))
+    .map(p => ({ ...p, eff: p.ovr + (p.form||0) + getCoachRel(coach, p).score }))
     .sort((a, b) => b.eff - a.eff).slice(0, 11);
 
   const dots = f.pos.map((xy, i) => {
@@ -101,7 +104,7 @@ function renderPitch(t, coach) {
     const bg = i === 0 ? "#f59e0b" : (t.color || "#10b981");
     const shortName = p.name.split(" ")[1] || p.name;
     return `<div style="position:absolute;left:${xy[0]}%;top:${xy[1]}%;transform:translate(-50%,-50%);text-align:center;width:64px">
-      <div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:${bg};border:2.5px solid ${ring};color:#0f172a;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.6)">${p.ovr}</div>
+      <div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:${bg};border:2.5px solid ${ring};color:#0f172a;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.6)">${p.eff}</div>
       <div style="background:rgba(15,23,42,.85);color:#fff;font-size:9.5px;font-weight:700;padding:1px 4px;border-radius:4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${shortName}</div>
     </div>`;
   }).join("");
@@ -117,5 +120,5 @@ function renderPitch(t, coach) {
     <div style="position:absolute;bottom:0;left:25%;right:25%;height:42px;border:2px solid rgba(255,255,255,.4);border-bottom:none"></div>
     ${dots}
   </div>
-  <div style="font-size:10.5px;color:var(--mut);margin-top:6px;text-align:center">🟢 Yeşil halka: Hocanın gözdesi • 🔴 Kırmızı halka: Hocayla sorunlu</div>`;
+  <div style="font-size:10.5px;color:var(--mut);margin-top:6px;text-align:center">🟢 Gözde • 🔴 Sorunlu • Sakatlar sahaya çıkamaz</div>`;
 }
