@@ -1,7 +1,7 @@
 window.setSubTab = t => {
   subTab = t;
   ['A','RES','U19'].forEach(x => {
-    $('sub'+x).className = (x === t) ? 'btn r-btn' : 'btn r-btn b-sec';
+    if ($('sub'+x)) $('sub'+x).className = (x === t) ? 'btn r-btn' : 'btn r-btn b-sec';
   });
   render();
 };
@@ -33,9 +33,8 @@ function render() {
   $('sBud').innerText = me.budget.toFixed(1)+'M'; $('sBud').style.color = me.budget < 0 ? 'var(--red)' : 'var(--grn)';
   $('sPow').innerText = pow; $('sMor').innerText = '%'+me.morale; $('sStd').innerText = (me.stadium/1000)+'B';
 
-  // ACİL BAŞKANLIK KARARI
   const dilBox = $('dilemmaBox');
-  if (me.activeDilemma) {
+  if (me.activeDilemma && dilBox) {
     const d = DILEMMAS.find(x => x.id === me.activeDilemma);
     if (d) {
       dilBox.classList.remove('hid');
@@ -47,24 +46,24 @@ function render() {
           <button class="btn b-red" style="margin:0;font-size:11px" ${me.ready?'disabled':''} onclick="resolveDil(false)">❌ ${d.noText}</button>
         </div>`;
     } else dilBox.classList.add('hid');
-  } else dilBox.classList.add('hid');
+  } else if (dilBox) dilBox.classList.add('hid');
 
-  // SOYUNMA ODASI & İSTİHBARAT RAPORU
-  $('intelBox').innerHTML = `<h3>📋 Haftalık İstihbarat & Soyunma Odası</h3><div style="font-size:12px;color:#cbd5e1;line-height:1.45">${buildIntelReport(me)}</div>`;
+  if ($('intelBox')) $('intelBox').innerHTML = `<h3>📋 Haftalık İstihbarat & Soyunma Odası</h3><div style="font-size:12px;color:#cbd5e1;line-height:1.45">${buildIntelReport(me)}</div>`;
 
-  // SPONSORLUK & BANKA
   const spBox = $('sponsorBox');
-  if (!me.sponsor) {
-    spBox.innerHTML = `<h3>🤝 Ana Forma Sponsoru (Peşin Nakit)</h3>` +
-      SPONSORS.map(s => `<div class="row"><div><b>${s.name}</b><div style="font-size:11px;color:var(--mut)">${s.desc}</div></div>
-      <button class="btn r-btn b-blu" ${me.ready?'disabled':''} onclick="signSponsor('${s.id}')">+${s.advance} M€</button></div>`).join('');
-  } else {
-    const sp = SPONSORS.find(x => x.id === me.sponsor);
-    spBox.innerHTML = `<h3>🤝 Aktif Sponsor: <span style="color:var(--blu)">${sp ? sp.name : ''}</span></h3><div style="font-size:11px;color:var(--mut)">${sp ? sp.desc : ''}</div>`;
+  if (spBox) {
+    if (!me.sponsor) {
+      spBox.innerHTML = `<h3>🤝 Ana Forma Sponsoru (Peşin Nakit)</h3>` +
+        SPONSORS.map(s => `<div class="row"><div><b>${s.name}</b><div style="font-size:11px;color:var(--mut)">${s.desc}</div></div>
+        <button class="btn r-btn b-blu" ${me.ready?'disabled':''} onclick="signSponsor('${s.id}')">+${s.advance} M€</button></div>`).join('');
+    } else {
+      const sp = SPONSORS.find(x => x.id === me.sponsor);
+      spBox.innerHTML = `<h3>🤝 Aktif Sponsor: <span style="color:var(--blu)">${sp ? sp.name : ''}</span></h3><div style="font-size:11px;color:var(--mut)">${sp ? sp.desc : ''}</div>`;
+    }
   }
 
   const lw = me.loanWeeks || 0;
-  $('bankBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+  if ($('bankBox')) $('bankBox').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
     <div><b>🏦 Kulüp Bankası</b><div style="font-size:11px;color:var(--mut)">${lw > 0 ? `Kalan ${lw} hafta (-2.2 M€/hf)` : 'Kasa -20 M€ altı = Kayyum (-6 Puan)'}</div></div>
     <button class="btn r-btn b-wrn" ${(lw > 0 || me.ready)?'disabled':''} onclick="takeLoan()">${lw > 0 ? 'Borçlu' : '+15 M€ Kredi'}</button>
   </div>`;
@@ -77,9 +76,9 @@ function render() {
   $('rdyTxt').innerText = `Hazır Başkanlar: ${humans.filter(x=>x.ready).length} / ${humans.length}`;
   $('bSim').classList.toggle('hid', data.hostUser !== user);
 
-  // TRANSFER PAZARI (SCOUT SEVİYESİNE GÖRE GİZLİ KARAKTER)
+  if ($('pitchBox') && typeof renderPitch === 'function') $('pitchBox').innerHTML = renderPitch(me, mc);
+
   const disc = 1 - ((st.scout - 1) * 0.08);
-    if ($('pitchBox') && typeof renderPitch === 'function') $('pitchBox').innerHTML = renderPitch(me, mc);
   $('scoutHint').innerText = `Scout Sv.${st.scout}: ${st.scout >= 3 ? 'Oyuncuların gizli karakterleri ve potansiyelleri açık!' : 'Karakterleri görmek için Scout seviyesini 3 yap!'}`;
   $('marketList').innerHTML = (data.market || []).map((m, idx) => {
     const pCost = +(m.val * disc).toFixed(1);
@@ -88,7 +87,6 @@ function render() {
     <button class="btn r-btn" ${me.budget<pCost||me.ready?'disabled':''} onclick="buyPl(${idx},${pCost})">${pCost} M€</button></div>`;
   }).join('');
 
-  // KADRO SEKMELERİ (A TAKIM / REZERV / U19)
   const filteredSq = (me.squad || []).map((p, origIdx) => ({...p, origIdx})).filter(p => p.tier === subTab);
   const aCount = (me.squad || []).filter(p => p.tier === 'A').length;
   $('squadList').innerHTML = filteredSq.map(p => {
@@ -100,7 +98,6 @@ function render() {
       <div style="margin-top:3px"><span class="bdg bg-p">${p.pers}</span> <span class="${rel.cls}">${rel.label}</span></div></div>${actBtn}</div>`;
   }).join('') || '<div style="font-size:12px;color:var(--mut);padding:8px 0">Bu kategoride oyuncu kalmadı.</div>';
 
-  // HOCA, EKİP VE LİG
   const tr = me.trust ?? 75;
   $('curC').innerHTML = `<div class="cbox" style="border-color:var(--grn)"><div style="display:flex;justify-content:space-between"><b>${mc.name}</b><span class="bdg bg-w">Maaş: ${mc.sal}M€</span></div><div style="font-size:11.5px;color:var(--blu);margin:2px 0">${mc.style} • ${mc.trait}</div><div style="font-size:11.5px;color:#cbd5e1;margin:4px 0">${mc.desc}</div><span class="bdg bg-b">Hücum ${mc.atk>=0?'+'+mc.atk:mc.atk}</span> <span class="bdg bg-g">Savunma ${mc.def>=0?'+'+mc.def:mc.def}</span> <span class="bdg bg-r">Tazminat ${mc.sev}M€</span><div style="font-size:11px;margin-top:8px;display:flex;justify-content:space-between"><span>Yönetim Güveni</span><span>%${tr}</span></div><div class="bar"><div class="fill" style="width:${tr}%;background:${tr<40?'var(--red)':'var(--grn)'}"></div></div></div>`;
 
@@ -221,14 +218,12 @@ $('bSim').onclick = async () => {
     if(t.ticket==='high') t.morale=Math.max(15,t.morale-4);
     t.morale=Math.max(15,Math.min(100,t.morale+c.mor));
 
-    // ALTYAPI & REZERV GELİŞİMİ
     (t.squad||[]).forEach(p => {
       if ((p.tier === 'U19' || p.tier === 'RES') && p.ovr < p.pot) {
         if (Math.random() < (0.25 + st.youth * 0.12 + (c.id==='c5'?0.2:0))) p.ovr += 1;
       }
     });
 
-    // HOVARDA OYUNCU GECE HAYATI OLAYI
     const hov = (t.squad||[]).find(p => p.pers === 'Hovarda');
     if (!t.isBot && hov && Math.random() < 0.25) {
       t.morale = Math.max(15, t.morale - 4);
