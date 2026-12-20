@@ -1,234 +1,180 @@
-// ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - DATA.JS (PARÇA 1 / 3)
-// ============================================================================
-
-const GAME_CONFIG = {
-    version: "2.0",
-    roomPath: "rooms_v20",
-    totalWeeks: 22,
-    startingBudgetRange:,
-    maxSquadSize: 28,
-    minSquadSize: 18
-};
-
-const COACH_POOL = [
-    { id: "c1", name: "Kaan 'Profesör' Arslan", style: "Gegenpress", formation: "4-2-3-1", rating: 88, wage: 45000, youthFocus: 85, ego: 70, trait: "Taktik Deha" },
-    { id: "c2", name: "Volkan Demir", style: "Katı Savunma", formation: "5-3-2", rating: 82, wage: 32000, youthFocus: 50, ego: 80, trait: "Otobüs Çeker" },
-    { id: "c3", name: "Marco Rossi", style: "Tiki-Taka", formation: "4-3-3", rating: 90, wage: 55000, youthFocus: 90, ego: 65, trait: "Pas Makinesi" },
-    { id: "c4", name: "Sami Yılmaz", style: "Kontra Atak", formation: "4-4-2", rating: 78, wage: 24000, youthFocus: 60, ego: 40, trait: "Büyük Maç Avcısı" },
-    { id: "c5", name: "Hans Müller", style: "Dikey Oyun", formation: "3-4-3", rating: 85, wage: 40000, youthFocus: 75, ego: 75, trait: "Kondisyon Canavarı" },
-    { id: "c6", name: "Zafer Kartal", style: "Hücum Futbolu", formation: "4-2-3-1", rating: 80, wage: 28000, youthFocus: 65, ego: 85, trait: "Taraftar Sevgilisi" },
-    { id: "c7", name: "Carlos Mendez", style: "Topa Sahip Olma", formation: "4-3-3", rating: 84, wage: 38000, youthFocus: 80, ego: 60, trait: "Altyapı Mimarı" },
-    { id: "c8", name: "Metin Şahin", style: "Dengeli", formation: "4-2-3-1", rating: 75, wage: 18000, youthFocus: 70, ego: 35, trait: "Kriz Çözücü" },
-    { id: "c9", name: "Viktor Petrov", style: "Sert Pres", formation: "4-1-4-1", rating: 83, wage: 35000, youthFocus: 55, ego: 90, trait: "Disiplin Abidesi" },
-    { id: "c10", name: "Emre Karahan", style: "Kanat Oyunu", formation: "4-4-2", rating: 77, wage: 22000, youthFocus: 75, ego: 50, trait: "Orta-Kafa Uzmanı" },
-    { id: "c11", name: "Jean-Luc Moreau", style: "Akıcı Hücum", formation: "3-5-2", rating: 86, wage: 42000, youthFocus: 88, ego: 65, trait: "Genç Yıldız Parlatıcı" },
-    { id: "c12", name: "Hasan Özkan", style: "Pragmatik", formation: "4-5-1", rating: 74, wage: 16000, youthFocus: 45, ego: 45, trait: "Puan Toplayıcı" },
-    { id: "c13", name: "Sven Lindqvist", style: "Total Futbol", formation: "4-3-3", rating: 87, wage: 44000, youthFocus: 82, ego: 55, trait: "Sistem Adamı" },
-    { id: "c14", name: "Burak Yılmazer", style: "Direkt Oyun", formation: "4-2-2-2", rating: 79, wage: 26000, youthFocus: 68, ego: 72, trait: "Motivasyon Ustası" },
-    { id: "c15", name: "Antonio Conti", style: "Üçlü Savunma", formation: "3-5-2", rating: 89, wage: 52000, youthFocus: 50, ego: 95, trait: "Şampiyonluk Avcısı" },
-    { id: "c16", name: "Kemal Doğan", style: "Klasik 10", formation: "4-2-3-1", rating: 76, wage: 20000, youthFocus: 78, ego: 60, trait: "Yıldız Yönetimi" },
-    { id: "c17", name: "Diego Silva", style: "Joga Bonito", formation: "4-2-4", rating: 81, wage: 31000, youthFocus: 84, ego: 70, trait: "Şovmen" },
-    { id: "c18", name: "Turgut Kaya", style: "Çanakkale Geçilmez", formation: "5-4-1", rating: 73, wage: 15000, youthFocus: 40, ego: 50, trait: "Kümede Tutma Uzmanı" }
+const COACHES = [
+  {id:"c1",name:"Viktor Lindholm",nat:"🇸🇪",style:"4-3-3 Şok Pres",trait:"Coşkulu & Disiplinli",strict:4,atk:5,def:-1,mor:3,fee:5,sal:1.2,sev:3.5,desc:"Yüksek tempo ister; tembel ve hovarda oyuncularla çatışır."},
+  {id:"c2",name:"Lorenzo Vieri",nat:"🇮🇹",style:"5-3-2 Katı Savunma",trait:"Kibirli & Otoriter",strict:5,atk:-1,def:6,mor:-1,fee:5.5,sal:1.3,sev:4.5,desc:"Aşırı kuralcıdır. Egoist ve hovarda futbolculardan nefret eder."},
+  {id:"c3",name:"Matias Soriano",nat:"🇪🇸",style:"4-2-3-1 Tiki-Taka",trait:"Taktik Dehası",strict:3,atk:4,def:3,mor:1,fee:7,sal:1.5,sev:5,desc:"Profesyonel oyuncuları parlatır, sahada kusursuz pas oyunu kurar."},
+  {id:"c4",name:"Turgut Akıncı",nat:"🇹🇷",style:"4-2-4 Kaos Hücum",trait:"Otoriter Lider",strict:4,atk:4,def:0,mor:4,fee:4,sal:1,sev:3,desc:"Aidiyetli oyuncular ona tapar; disiplinsizliğe tahammülü yoktur."},
+  {id:"c5",name:"Henrik Dalgaard",nat:"🇩🇰",style:"3-4-3 Gençlik",trait:"İşkolik Analist",strict:3,atk:2,def:1,mor:0,fee:3,sal:.7,sev:1.5,desc:"U19 ve Rezerv gençleri her hafta hızla geliştirir."},
+  {id:"c6",name:"Kerim Tuncer",nat:"🇹🇷",style:"4-4-2 Dengeli",trait:"Uyumlu & Babacan",strict:2,atk:1,def:1,mor:2,fee:2.5,sal:.5,sev:1,desc:"Oyuncularla iyi geçinir, hovarda yıldızları bile idare eder."},
+  {id:"c7",name:"Jean-Luc Moreau",nat:"🇫🇷",style:"4-3-3 Kontratak",trait:"Soğukkanlı Stratejist",strict:3,atk:3,def:2,mor:0,fee:4.5,sal:1.1,sev:3,desc:"Büyük maçlarda rakibi kilitleyip hızlı hücumlarla vurur."},
+  {id:"c8",name:"Dieter Hoffman",nat:"🇩🇪",style:"4-2-3-1 Disiplin",trait:"Demir Yumruk",strict:5,atk:2,def:4,mor:-2,fee:4,sal:1,sev:2.5,desc:"Kondisyon ve savunma disiplini mükemmeldir ama kimseye taviz vermez."},
+  {id:"c9",name:"Carlos Mendoza",nat:"🇦🇷",style:"4-3-3 Samba",trait:"Hücum Tutkunu",strict:2,atk:6,def:-2,mor:4,fee:5,sal:1.2,sev:3,desc:"Bol gollü maçlar oynatır, taraftarı coşturur ama savunma açık verir."},
+  {id:"c10",name:"Zoran Petrović",nat:"🇷🇸",style:"5-3-2 Fizik Güç",trait:"Sert & İnatçı",strict:4,atk:0,def:5,mor:0,fee:3.5,sal:.8,sev:2,desc:"Sert futbol oynatır, zor yenilen bir takım kurar."},
+  {id:"c11",name:"Kenji Takahashi",nat:"🇯🇵",style:"3-4-3 Sistem",trait:"Veri Odaklı",strict:3,atk:3,def:2,mor:1,fee:3.5,sal:.8,sev:2,desc:"İstatistik ve analizle çalışır, formda oyuncuları asla kesmez."},
+  {id:"c12",name:"Mustafa Karahan",nat:"🇹🇷",style:"4-4-2 Klasik",trait:"Tecrübeli Kurt",strict:3,atk:2,def:2,mor:1,fee:3,sal:.7,sev:1.8,desc:"Lig dinamiklerini çok iyi bilir, kriz anlarında takımı toplar."},
+  {id:"c13",name:"Rafael Monteiro",nat:"🇵🇹",style:"4-2-3-1 Teknik",trait:"Karizmatik",strict:3,atk:4,def:1,mor:2,fee:5.5,sal:1.3,sev:3.5,desc:"Yıldız oyuncuların dilinden anlar, hücum hattını parlatır."},
+  {id:"c14",name:"Willem Van Der Berg",nat:"🇳🇱",style:"4-3-3 Total Futbol",trait:"Yenilikçi",strict:3,atk:4,def:2,mor:1,fee:6,sal:1.4,sev:4,desc:"Altyapı ve A takım arasında akıcı hücum futbolu kurar."},
+  {id:"c15",name:"Yalçın Demirci",nat:"🇹🇷",style:"4-4-2 Mücadele",trait:"Hırslı",strict:4,atk:1,def:3,mor:2,fee:2.2,sal:.5,sev:1.2,desc:"Mütevazı kadrolarla dev takımlara kök söktürür."},
+  {id:"c16",name:"Antonín Kováč",nat:"🇨🇿",style:"5-3-2 Blok",trait:"Sabırlı",strict:3,atk:1,def:4,mor:0,fee:2.8,sal:.6,sev:1.5,desc:"Savunma güvenliğini ön planda tutar."},
+  {id:"c17",name:"Marco Bellucci",nat:"🇮🇹",style:"4-2-3-1 Taktik",trait:"Kurnaz",strict:4,atk:2,def:4,mor:0,fee:4.8,sal:1.1,sev:3,desc:"Maç içi hamleleriyle skor koruma ustasıdır."},
+  {id:"c18",name:"Samet Özkan",nat:"🇹🇷",style:"4-3-3 Genç",trait:"Enerjik",strict:2,atk:3,def:0,mor:3,fee:2,sal:.4,sev:1,desc:"Genç oyuncularla çok iyi iletişim kurar."}
 ];
 
-const MYSTERY_CLUBS = [
-    { id: "club_1", name: "Anadolu Kartalları FK", short: "ANK", color1: "#e11d48", color2: "#ffffff", tier: 1, hiddenBudget: 42000000, hiddenDebt: 5000000, rep: 85, fanBase: 90, stadiumCap: 45000 },
-    { id: "club_2", name: "Boğaziçi Atletik", short: "BOG", color1: "#1d4ed8", color2: "#facc15", tier: 1, hiddenBudget: 48000000, hiddenDebt: 12000000, rep: 88, fanBase: 92, stadiumCap: 50000 },
-    { id: "club_3", name: "Kuzey Yıldızı SK", short: "KUZ", color1: "#0f172a", color2: "#38bdf8", tier: 1, hiddenBudget: 38000000, hiddenDebt: 2000000, rep: 82, fanBase: 80, stadiumCap: 38000 },
-    { id: "club_4", name: "Ege Fırtınası", short: "EGE", color1: "#059669", color2: "#ffffff", tier: 2, hiddenBudget: 28000000, hiddenDebt: 4000000, rep: 76, fanBase: 78, stadiumCap: 30000 },
-    { id: "club_5", name: "Başkent Gücü", short: "BSK", color1: "#7c3aed", color2: "#f3f4f6", tier: 2, hiddenBudget: 31000000, hiddenDebt: 8000000, rep: 78, fanBase: 75, stadiumCap: 32000 },
-    { id: "club_6", name: "Akdeniz Aslanları", short: "AKD", color1: "#ea580c", color2: "#1e293b", tier: 2, hiddenBudget: 26000000, hiddenDebt: 1500000, rep: 74, fanBase: 72, stadiumCap: 28000 },
-    { id: "club_7", name: "Trakya Demirspor", short: "TRK", color1: "#b91c1c", color2: "#111827", tier: 2, hiddenBudget: 25000000, hiddenDebt: 3000000, rep: 73, fanBase: 70, stadiumCap: 25000 },
-    { id: "club_8", name: "Karadeniz Dalga SK", short: "KRD", color1: "#0284c7", color2: "#991b1b", tier: 2, hiddenBudget: 29000000, hiddenDebt: 6000000, rep: 77, fanBase: 85, stadiumCap: 35000 },
-    { id: "club_9", name: "Marmara Olimpik", short: "MRM", color1: "#15803d", color2: "#fde047", tier: 3, hiddenBudget: 18000000, hiddenDebt: 500000, rep: 68, fanBase: 60, stadiumCap: 18000 },
-    { id: "club_10", name: "Toros Gençlik", short: "TOR", color1: "#ca8a04", color2: "#000000", tier: 3, hiddenBudget: 16000000, hiddenDebt: 0, rep: 65, fanBase: 55, stadiumCap: 15000 },
-    { id: "club_11", name: "Çukurova Birlik", short: "CUK", color1: "#be123c", color2: "#fbbf24", tier: 3, hiddenBudget: 19000000, hiddenDebt: 2500000, rep: 69, fanBase: 65, stadiumCap: 20000 },
-    { id: "club_12", name: "Mezopotamya United", short: "MEZ", color1: "#4338ca", color2: "#34d399", tier: 3, hiddenBudget: 17500000, hiddenDebt: 1000000, rep: 67, fanBase: 62, stadiumCap: 17000 }
-];
-// ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - DATA.JS (PARÇA 2 / 3)
-// ============================================================================
-
-const FIRST_NAMES = [
-    "Arda", "Kerem", "Barış", "Ferdi", "İrfan", "Cengiz", "Hakan", "Orkun", "Mert", "Uğurcan",
-    "Altay", "Merih", "Çağlar", "Abdülkerim", "Kaan", "Salih", "İsmail", "Yunus", "Semih", "Kenan",
-    "Can", "Emirhan", "Eren", "Ozan", "Dorukhan", "Taylan", "Berkan", "Yusuf", "Enes", "Halil",
-    "Luka", "Mateo", "Marco", "Lucas", "Carlos", "Diego", "Julian", "Victor", "Dries", "Mauro",
-    "Edin", "Dusan", "Fred", "Sebastian", "Rafa", "Gedson", "Rachid", "Sofyan", "Hakim", "Wilfried"
+const STAFFS = [
+  {k:"scout",t:"🕵️ Baş Scout (İstihbarat)",d:"Oyuncuların gizli karakterlerini ve FM detay özelliklerini açar, fiyatı %8 düşürür.",c:4},
+  {k:"finance",t:"💰 Finans Müdürü",d:"Haftalık sponsorluk gelirini seviye başı +0.9 M€ artırır.",c:4},
+  {k:"medical",t:"🩺 Sağlık Ekibi",d:"Kronik sakatlık risklerini önceden raporlar ve sakatlık sürelerini kısaltır.",c:3.5},
+  {k:"youth",t:"🌱 Altyapı Direktörü",d:"U19 Akademi ve Rezerv oyuncuların haftalık gelişim hızını katlar.",c:3.5}
 ];
 
-const LAST_NAMES = [
-    "Yılmaz", "Kaya", "Demir", "Çelik", "Şahin", "Yıldız", "Yıldırım", "Öztürk", "Aydın", "Özdemir",
-    "Arslan", "Doğan", "Kılıç", "Aslan", "Çetin", "Kara", "Koç", "Kurt", "Özkan", "Şimşek",
-    "Polat", "Korkmaz", "Çakır", "Erdoğan", "Güneş", "Aksoy", "Sarı", "Güler", "Aktürkoğlu", "Kahveci",
-    "Modric", "Kovacic", "Rossi", "Silva", "Mendez", "Santos", "Alvarez", "Osimhen", "Mertens", "Icardi",
-    "Dzeko", "Tadic", "Szymanski", "Fernandes", "Ghezzal", "Amrabat", "Ziyech", "Zaha", "Torreira", "Muslera"
+const PRESET_TEAMS = [
+  {id:"t1",name:"Atlantis United",color:"#38bdf8",c2:"#0f172a",icon:"🔱",budget:44,stadium:46000,morale:84,coachId:"c3",rep:4},
+  {id:"t2",name:"Kuzey Yıldızı FK",color:"#f59e0b",c2:"#1e293b",icon:"★",budget:40,stadium:42000,morale:80,coachId:"c1",rep:4},
+  {id:"t3",name:"Valkyrie Athletic",color:"#a855f7",c2:"#f8fafc",icon:"⚔️",budget:35,stadium:38000,morale:78,coachId:"c2",rep:4},
+  {id:"t4",name:"Olimpos Gücü",color:"#10b981",c2:"#f8fafc",icon:"⚡",budget:29,stadium:33000,morale:76,coachId:"c13",rep:3},
+  {id:"t5",name:"Demir Çelik SK",color:"#ef4444",c2:"#1e293b",icon:"🛡️",budget:24,stadium:26000,morale:72,coachId:"c4",rep:3},
+  {id:"t6",name:"Güneş Akademi",color:"#facc15",c2:"#b91c1c",icon:"☀️",budget:20,stadium:19000,morale:75,coachId:"c5",rep:3},
+  {id:"t7",name:"Fırtına Vadi FK",color:"#2dd4bf",c2:"#115e59",icon:"🌪️",budget:17,stadium:24000,morale:69,coachId:"c7",rep:2},
+  {id:"t8",name:"Kızıl Kurtlar",color:"#f43f5e",c2:"#0f172a",icon:"🐺",budget:15,stadium:21000,morale:67,coachId:"c10",rep:2},
+  {id:"t9",name:"Mavi Şimşekler",color:"#60a5fa",c2:"#1e3a8a",icon:"🌩️",budget:14,stadium:17000,morale:65,coachId:"c11",rep:2},
+  {id:"t10",name:"Poyraz İdman Yurdu",color:"#fb923c",c2:"#0f172a",icon:"🧭",budget:13,stadium:18000,morale:68,coachId:"c12",rep:2},
+  {id:"t11",name:"Anka Kuşu SK",color:"#e879f9",c2:"#4c1d95",icon:"🔥",budget:11,stadium:14000,morale:64,coachId:"c15",rep:2},
+  {id:"t12",name:"Liman Gençlik",color:"#34d399",c2:"#064e3b",icon:"⚓",budget:10,stadium:11000,morale:71,coachId:"c6",rep:2}
+];
+const WORLD_POOLS = [
+  {nat:"🇹🇷",fn:["Arda","Kaan","Emir","Mert","Bora","Kerem","Yusuf","Can","Ozan","Tarık","Sinan","Umut","Doruk","Eren","Berk","Alper","Deniz","Burak","Enes","Serdar","Batuhan","Salih","Furkan","Volkan","Gökhan","Barış","İsmail","Tolga","Orkun","Ferdi"],ln:["Yılmaz","Kaya","Demir","Şahin","Çelik","Yıldız","Öztürk","Aydın","Özdemir","Arslan","Doğan","Kılıç","Aslan","Çetin","Koç","Kurt","Özkan","Şimşek","Polat","Keskin","Aksoy","Karahan","Soylu","Tekin","Güneş","Bozkurt","Sezer","Sancak","Toprak","Yılmazer"]},
+  {nat:"🇧🇷",fn:["Mateus","Lucas","Gabriel","Rafael","Thiago","Bruno","Vinicius","Rodrigo","Caio","Igor","Felipe","Gustavo","Henrique","Diego","Arthur"],ln:["Silva","Santos","Oliveira","Souza","Lima","Costa","Ferreira","Alves","Pereira","Ribeiro","Carvalho","Gomes","Martins","Rocha","Mendes"]},
+  {nat:"🇦🇷",fn:["Mateo","Julian","Enzo","Lautaro","Facundo","Joaquin","Nicolas","Franco","Lisandro","Exequiel","Thiago","Nahuel","Gonzalo","Leandro","Valentin"],ln:["Valdes","Bellini","Alvarez","Fernandez","Gomez","Diaz","Romero","Acuna","Molina","Paredes","Correa","Almiron","Palacios","Benitez","Sosa"]},
+  {nat:"🇫🇷",fn:["Kylian","Aurelien","Antoine","Ousmane","Theo","Jules","Eduardo","Adrien","Marcus","Randal","Ibrahima","William","Moussa","Kingsley","Nabil"],ln:["Moreau","Blanc","Laurent","Dubois","Bernard","Robert","Richard","Petit","Durand","Leroy","Simon","Michel","Lefevre","Mercier","Garnier"]},
+  {nat:"🇩🇪",fn:["Florian","Kai","Jamal","Joshua","Leon","Julian","Leroy","Serge","Nico","Maximilian","Tim","Lukas","Jonas","Bastian","Felix"],ln:["Hoffman","Weber","Wagner","Becker","Schulz","Schäfer","Koch","Bauer","Richter","Klein","Wolf","Schröder","Neumann","Schwarz","Zimmermann"]},
+  {nat:"🇪🇸",fn:["Lamine","Pedri","Gavi","Dani","Rodri","Ferran","Nico","Mikel","Pau","Alejandro","Unai","Isco","Alvaro","Carlos","Paco"],ln:["Soriano","Navarro","Reyes","Ruiz","Torres","Ramos","Morata","Olmo","Merino","Oyarzabal","Zubimendi","Grimaldo","Porro","Soler","Vazquez"]},
+  {nat:"🇭🇷",fn:["Luka","Mateo","Josko","Ivan","Marcelo","Andrej","Lovro","Bruno","Dominik","Borna","Mario","Nikola","Ante","Dario","Mislav"],ln:["Novak","Koric","Peric","Ristic","Jovic","Kovacic","Modric","Gvardiol","Brozovic","Kramaric","Majer","Petkovic","Livakovic","Sosa","Pasalic"]},
+  {nat:"🇳🇱",fn:["Sander","Willem","Frenkie","Cody","Xavi","Matthijs","Virgil","Tijjani","Denzel","Jurrien","Jeremie","Teun","Brian","Micky","Ryan"],ln:["Van Dijk","De Jong","Gakpo","Simons","De Ligt","Reijnders","Dumfries","Timber","Frimpong","Koopmeiners","Brobbey","Van De Ven","Gravenberch","Blind","Bergwijn"]},
+  {nat:"🇳🇬",fn:["Victor","Ademola","Wilfred","Alex","Samuel","Kelechi","Taiwo","Calvin","Ola","Frank","Terem","Paul","Moses","Chidera","Gift"],ln:["Osimhen","Lookman","Ndidi","Iwobi","Chukwueze","Iheanacho","Awoniyi","Bassey","Aina","Onyeka","Moffi","Onuachu","Simon","Ejuke","Orban"]}
 ];
 
-const SQUAD_TEMPLATE = [
-    "GK", "GK", "GK",
-    "DR", "DR", "DL", "DL", "DC", "DC", "DC", "DC",
-    "DMC", "DMC", "MC", "MC", "MC", "AMC", "AMC",
-    "AMR", "AMR", "AML", "AML", "ST", "ST"
-];
+const PERSONALITIES = ["Profesyonel","Hovarda","Egoist","Aidiyetli","Çalışkan"];
+const FEET = ["Sağ","Sol","Çift Ayak"];
+const USED_FULL_NAMES = new Set();
 
-function generatePlayer(id, pos, tier, clubId, forceWonderkid = false) {
-    const fName = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
-    const lName = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
-    const fullName = `${fName.charAt(0).toUpperCase() + fName.slice(1)} ${lName}`;
-
-    let age = forceWonderkid ? (17 + Math.floor(Math.random() * 4)) : (18 + Math.floor(Math.random() * 17));
-    let baseOvr = tier === 1 ? 74 : (tier === 2 ? 68 : 62);
-    if (forceWonderkid) baseOvr -= 4;
-
-    let ovr = Math.min(92, Math.max(55, baseOvr + Math.floor(Math.random() * 11) - 3));
-    let pot = age <= 23 ? Math.min(96, ovr + 5 + Math.floor(Math.random() * 12)) : ovr + Math.floor(Math.random() * 3);
-
-    const injuryProne = Math.floor(Math.random() * 100);
-    const loyalty = 20 + Math.floor(Math.random() * 80);
-    const ambition = 30 + Math.floor(Math.random() * 70);
-    const professionalism = 25 + Math.floor(Math.random() * 75);
-    const controversy = Math.floor(Math.random() * 100);
-    const isLegend = (age >= 28 && loyalty >= 75 && ovr >= baseOvr + 2);
-
-    const ageFactor = age < 24 ? 1.35 : (age > 30 ? 0.65 : 1.0);
-    const marketValue = Math.round((Math.pow(ovr - 45, 3) * 140 * ageFactor) / 10000) * 10000;
-    const wage = Math.round((marketValue * 0.0045) / 500) * 500;
-
-    return {
-        id, clubId, name: fullName, age, pos, ovr, pot,
-        morale: 75 + Math.floor(Math.random() * 15),
-        fitness: 90 + Math.floor(Math.random() * 10),
-        marketValue: Math.max(150000, marketValue),
-        wage: Math.max(2500, wage),
-        contractWeeks: 22 + Math.floor(Math.random() * 66),
-        injuryWeeks: 0,
-        injuryProne,
-        isChronic: injuryProne >= 82,
-        isLegend,
-        isWonderkid: (age <= 20 && pot >= 84),
-        traits: { loyalty, ambition, professionalism, controversy },
-        stats: { goals: 0, assists: 0, apps: 0, yellowCards: 0, redCards: 0, avgRating: 6.8 }
-    };
-}
-
-function generateClubSquad(club) {
-    const squad = [];
-    const wonderkidIndex = Math.floor(Math.random() * SQUAD_TEMPLATE.length);
-    SQUAD_TEMPLATE.forEach((pos, idx) => {
-        squad.push(generatePlayer(`${club.id}_p${idx + 1}`, pos, club.tier, club.id, idx === wonderkidIndex));
-    });
-    return squad;
-}
-// ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - DATA.JS (PARÇA 3 / 3)
-// ============================================================================
-
-const FORMATIONS = {
-    "4-2-3-1": ["GK", "DR", "DC", "DC", "DL", "DMC", "MC", "AMR", "AMC", "AML", "ST"],
-    "4-3-3":   ["GK", "DR", "DC", "DC", "DL", "DMC", "MC", "MC", "AMR", "AML", "ST"],
-    "4-4-2":   ["GK", "DR", "DC", "DC", "DL", "AMR", "MC", "MC", "AML", "ST", "ST"],
-    "3-5-2":   ["GK", "DC", "DC", "DC", "DMC", "MC", "MC", "AMR", "AML", "ST", "ST"],
-    "5-3-2":   ["GK", "DR", "DC", "DC", "DC", "DL", "MC", "MC", "MC", "ST", "ST"],
-    "3-4-3":   ["GK", "DC", "DC", "DC", "AMR", "MC", "MC", "AML", "AMR", "AML", "ST"],
-    "4-1-4-1": ["GK", "DR", "DC", "DC", "DL", "DMC", "AMR", "MC", "MC", "AML", "ST"],
-    "4-5-1":   ["GK", "DR", "DC", "DC", "DL", "DMC", "MC", "MC", "AMR", "AML", "ST"],
-    "4-2-2-2": ["GK", "DR", "DC", "DC", "DL", "DMC", "MC", "AMC", "AMC", "ST", "ST"],
-    "4-2-4":   ["GK", "DR", "DC", "DC", "DL", "MC", "MC", "AMR", "AML", "ST", "ST"],
-    "5-4-1":   ["GK", "DR", "DC", "DC", "DC", "DL", "AMR", "MC", "MC", "AML", "ST"]
-};
-
-const POS_FALLBACKS = {
-    "GK": ["GK"], "DR": ["DR", "DC", "DMC", "AMR"], "DL": ["DL", "DC", "DMC", "AML"],
-    "DC": ["DC", "DMC", "DR", "DL"], "DMC": ["DMC", "MC", "DC"], "MC": ["MC", "DMC", "AMC"],
-    "AMC": ["AMC", "MC", "AMR", "AML", "ST"], "AMR": ["AMR", "AML", "AMC", "ST", "DR"],
-    "AML": ["AML", "AMR", "AMC", "ST", "DL"], "ST": ["ST", "AMC", "AMR", "AML"]
-};
-
-function getBestLineup(squad, formationName = "4-2-3-1") {
-    const slots = FORMATIONS[formationName] || FORMATIONS["4-2-3-1"];
-    const available = (squad || []).filter(p => p.injuryWeeks === 0 && p.fitness >= 55);
-    const pool = available.length >= 11 ? [...available] : [...(squad || [])];
-    const startingXI = [];
-    const usedIds = new Set();
-
-    slots.forEach((slotPos, index) => {
-        const fallbacks = POS_FALLBACKS[slotPos] || [slotPos];
-        let bestCandidate = null;
-        let bestScore = -999;
-
-        pool.forEach(player => {
-            if (usedIds.has(player.id)) return;
-            const fbIndex = fallbacks.indexOf(player.pos);
-            const posPenalty = fbIndex === 0 ? 0 : (fbIndex > 0 ? fbIndex * 7 : 25);
-            const score = player.ovr - posPenalty + (player.morale - 70) * 0.1;
-            if (score > bestScore) { bestScore = score; bestCandidate = player; }
-        });
-
-        if (bestCandidate) {
-            usedIds.add(bestCandidate.id);
-            startingXI.push({ slotIndex: index, assignedPos: slotPos, player: bestCandidate, isOutOfPosition: bestCandidate.pos !== slotPos });
-        }
-    });
-
-    const bench = (squad || []).filter(p => !usedIds.has(p.id)).slice(0, 7);
-    const avgStrength = startingXI.length > 0
-        ? Math.round(startingXI.reduce((acc, s) => acc + (s.isOutOfPosition ? s.player.ovr - 5 : s.player.ovr), 0) / startingXI.length)
-        : 60;
-
-    return { startingXI, bench, avgStrength, formation: formationName };
-}
-
-function generateTransferMarket() {
-    const market = [];
-    const positions = ["GK", "DR", "DL", "DC", "DMC", "MC", "AMC", "AMR", "AML", "ST"];
-    for (let i = 1; i <= 30; i++) {
-        const pos = positions[i % positions.length];
-        const tier = i <= 8 ? 1 : (i <= 20 ? 2 : 3);
-        const isFreeAgent = i % 5 === 0;
-        const p = generatePlayer(`mkt_${Date.now()}_${i}`, pos, tier, isFreeAgent ? "FREE" : "EXT_CLUB", i % 7 === 0);
-        if (isFreeAgent) p.marketValue = 0;
-        p.status = isFreeAgent ? "Serbest" : "Transfer Listesi";
-        market.push(p);
+function genPlayer(tier, minOvr, maxOvr, minAge, maxAge, currentWeek=1, usedLastNames=new Set(), forcedPos=null) {
+  let fullName = "", nat = "🇹🇷", ln = "";
+  for (let attempt = 0; attempt < 80; attempt++) {
+    const pool = Math.random() < 0.45 ? WORLD_POOLS[0] : WORLD_POOLS[1 + Math.floor(Math.random()*(WORLD_POOLS.length-1))];
+    const fn = pool.fn[Math.floor(Math.random()*pool.fn.length)];
+    ln = pool.ln[Math.floor(Math.random()*pool.ln.length)];
+    fullName = `${fn} ${ln}`;
+    nat = pool.nat;
+    if (!USED_FULL_NAMES.has(fullName) && !usedLastNames.has(ln)) {
+      USED_FULL_NAMES.add(fullName);
+      usedLastNames.add(ln);
+      break;
     }
-    return market;
+  }
+  const pos = forcedPos || ["KL","DF","DF","OS","OS","FV"][Math.floor(Math.random()*6)];
+  const ovr = minOvr + Math.floor(Math.random()*(maxOvr - minOvr + 1));
+  const age = minAge + Math.floor(Math.random()*(maxAge - minAge + 1));
+  const pot = Math.min(96, ovr + (age <= 20 ? 8 + Math.floor(Math.random()*10) : (age <= 24 ? 3 + Math.floor(Math.random()*5) : 0)));
+  const pers = PERSONALITIES[Math.floor(Math.random()*PERSONALITIES.length)];
+  const chronic = Math.random() < 0.18;
+  const contract = tier === "U19" ? 3 : (1 + Math.floor(Math.random()*4));
+  const joined = currentWeek === 1 ? `202${2 + Math.floor(Math.random()*5)} Yazı` : `Hafta ${currentWeek}`;
+  const wage = +(ovr * 0.0045).toFixed(2);
+  const rStat = (bias) => Math.max(40, Math.min(99, ovr + bias + Math.floor(Math.random()*9 - 4)));
+  const stats = pos === "KL"
+    ? { pac:rStat(-15), sho:rStat(-25), pas:rStat(-5), def:rStat(5), phy:rStat(2), men:rStat(3) }
+    : pos === "DF"
+    ? { pac:rStat(-2), sho:rStat(-14), pas:rStat(-2), def:rStat(5), phy:rStat(4), men:rStat(2) }
+    : pos === "OS"
+    ? { pac:rStat(0), sho:rStat(-2), pas:rStat(5), def:rStat(-3), phy:rStat(-1), men:rStat(4) }
+    : { pac:rStat(4), sho:rStat(5), pas:rStat(-1), def:rStat(-22), phy:rStat(2), men:rStat(1) };
+
+  return {
+    id: "p_" + Math.random().toString(36).substr(2,7),
+    name: fullName, nat, foot: FEET[Math.floor(Math.random()*FEET.length)],
+    pos, age, ovr, pot, tier, pers, chronic, stats,
+    contract, joined, wage, form: 0, injury: 0,
+    goals: 0, assists: 0, seasonsAtClub: currentWeek === 1 ? (1 + Math.floor(Math.random()*3)) : 0,
+    releaseClause: +((ovr * 0.18) + (pot - ovr)*0.25).toFixed(1),
+    val: +((ovr * 0.13) + (pot - ovr)*0.18).toFixed(1)
+  };
+}
+function isClubLegend(p) {
+  return (p.seasonsAtClub || 0) >= 3 || (p.goals || 0) >= 18;
 }
 
-function createInitialLeagueData() {
-    const clubs = {};
-    const shuffledCoaches = [...COACH_POOL].sort(() => Math.random() - 0.5);
+function getCoachRel(coach, p) {
+  if (!coach || !p) return { label:"😐 Nötr", cls:"bdg", score:0 };
+  if ((p.pers === "Hovarda" || p.pers === "Egoist") && coach.strict >= 4) return { label:"😡 Sevmiyor", cls:"bdg bg-r", score:-2 };
+  if (p.pers === "Hovarda" && coach.strict <= 2) return { label:"😍 Çok Seviyor", cls:"bdg bg-g", score:1 };
+  if ((p.pers === "Profesyonel" || p.pers === "Çalışkan" || p.pers === "Aidiyetli") && coach.strict >= 3) return { label:"😍 Çok Seviyor", cls:"bdg bg-g", score:2 };
+  return { label:"😐 Nötr", cls:"bdg", score:0 };
+}
 
-    MYSTERY_CLUBS.forEach((template, idx) => {
-        const coach = shuffledCoaches[idx];
-        const squad = generateClubSquad(template);
-        const lineupInfo = getBestLineup(squad, coach.formation);
+function buildSquad(t) {
+  const base = t.budget >= 35 ? 77 : (t.budget >= 20 ? 72 : 67);
+  const usedLn = new Set(), list = [];
+  ["KL","DF","DF","DF","DF","OS","OS","OS","FV","FV","FV"].forEach(pos => list.push(genPlayer("A", base, base+6, 22, 33, 1, usedLn, pos)));
+  ["KL","DF","DF","OS","FV"].forEach(pos => list.push(genPlayer("A", base-5, base-1, 20, 31, 1, usedLn, pos)));
+  ["DF","OS","OS","FV"].forEach(pos => list.push(genPlayer("RES", base-9, base-4, 19, 23, 1, usedLn, pos)));
+  ["KL","DF","OS","FV"].forEach(pos => list.push(genPlayer("U19", 56, 65, 16, 18, 1, usedLn, pos)));
+  return list;
+}
 
-        clubs[template.id] = {
-            ...template,
-            ownerUid: null,
-            ownerName: "Yapay Zeka",
-            isRevealed: false,
-            budget: template.hiddenBudget,
-            debt: template.hiddenDebt,
-            coach: coach,
-            squad: squad,
-            formation: coach.formation,
-            teamStrength: lineupInfo.avgStrength,
-            boardConfidence: 75,
-            fanHappiness: 75,
-            facilities: { stadium: 2, training: 2, youth: 2, store: 1 },
-            ticketPolicy: "normal",
-            stats: { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0 }
-        };
-    });
+function genMarket(w=1) {
+  const m = [], usedLn = new Set();
+  ["KL","DF","DF","DF","OS","OS","OS","FV","FV","FV"].forEach(pos => {
+    m.push(genPlayer("MKT", 73, 89, 18, 34, w, usedLn, pos));
+  });
+  return m;
+}
 
-    return {
-        week: 1,
-        phase: "CLUB_SELECT",
-        clubs: clubs,
-        transferMarket: generateTransferMarket(),
-        freeCoaches: shuffledCoaches.slice(12),
-        news: [{ week: 1, type: "SYSTEM", text: "Yeni sezon başlıyor! Başkanlar kapalı kutu kulüplerini seçiyor." }]
-    };
+function getBestLineup(t, coach) {
+  const forms = {
+    c1:{name:"4-3-3 Şok Pres",slots:["KL","DF","DF","DF","DF","OS","OS","OS","FV","FV","FV"],xy:[[50,90],[16,72],[38,75],[62,75],[84,72],[28,50],[50,54],[72,50],[20,24],[50,18],[80,24]]},
+    c2:{name:"5-3-2 Katı Savunma",slots:["KL","DF","DF","DF","DF","DF","OS","OS","OS","FV","FV"],xy:[[50,90],[14,68],[32,76],[50,78],[68,76],[86,68],[28,50],[50,52],[72,50],[36,24],[64,24]]},
+    c3:{name:"4-2-3-1 Tiki-Taka",slots:["KL","DF","DF","DF","DF","OS","OS","OS","OS","OS","FV"],xy:[[50,90],[18,72],[39,75],[61,75],[82,72],[36,56],[64,56],[20,36],[50,34],[80,36],[50,16]]},
+    c4:{name:"4-2-4 Kaos Hücum",slots:["KL","DF","DF","DF","DF","OS","OS","FV","FV","FV","FV"],xy:[[50,90],[18,72],[39,75],[61,75],[82,72],[36,52],[64,52],[16,24],[38,20],[62,20],[84,24]]},
+    c5:{name:"3-4-3 Gençlik",slots:["KL","DF","DF","DF","OS","OS","OS","OS","FV","FV","FV"],xy:[[50,90],[26,75],[50,77],[74,75],[16,50],[38,52],[62,52],[84,50],[22,24],[50,18],[78,24]]}
+  };
+  const f = forms[coach?.id] || {name:coach?.style||"4-4-2 Dengeli",slots:["KL","DF","DF","DF","DF","OS","OS","OS","OS","FV","FV"],xy:[[50,90],[18,72],[39,75],[61,75],[82,72],[18,48],[39,50],[61,50],[82,48],[36,22],[64,22]]};
+  const pool = (t?.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0))
+    .map(p => ({ ...p, eff: p.ovr + (p.form||0) + getCoachRel(coach, p).score }))
+    .sort((a,b) => b.eff - a.eff);
+  const usedIds = new Set();
+  const XI = f.slots.map((reqPos, i) => {
+    let pick = pool.find(p => !usedIds.has(p.id) && p.pos === reqPos);
+    if (!pick) pick = pool.find(p => !usedIds.has(p.id));
+    if (pick) usedIds.add(pick.id);
+    return { player: pick || null, xy: f.xy[i], reqPos };
+  });
+  return { formName: f.name, XI };
+}
+
+function getCrest(t, size=34) {
+  const p = PRESET_TEAMS.find(x => x.id === t?.id) || {};
+  const c1 = t?.color || p.color || "#10b981", c2 = t?.c2 || p.c2 || "#0f172a", ic = t?.icon || p.icon || "⚽";
+  const uid = (t?.id || "x") + "_" + Math.floor(Math.random()*9999);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="vertical-align:middle;flex-shrink:0"><defs><clipPath id="cp_${uid}"><path d="M32 4 L56 14 V32 C56 47 45 56 32 60 C19 56 8 47 8 32 V14 Z"/></clipPath></defs><g clip-path="url(#cp_${uid})"><rect x="0" y="0" width="32" height="64" fill="${c1}"/><rect x="32" y="0" width="32" height="64" fill="${c2}"/></g><path d="M32 4 L56 14 V32 C56 47 45 56 32 60 C19 56 8 47 8 32 V14 Z" fill="none" stroke="#f8fafc" stroke-width="3"/><circle cx="32" cy="31" r="14" fill="rgba(15,23,42,0.75)"/><text x="32" y="37" font-size="17" text-anchor="middle" fill="#fff">${ic}</text></svg>`;
+}
+
+function renderPitch(t, coach) {
+  const { formName, XI } = getBestLineup(t, coach);
+  const dots = XI.map((slot, i) => {
+    const p = slot.player; if (!p) return "";
+    const rel = getCoachRel(coach, p).score;
+    const ring = rel < 0 ? "#ef4444" : (rel > 0 ? "#34d399" : "#f8fafc");
+    const bg = i === 0 ? "#f59e0b" : (t.color || "#10b981");
+    const shortName = p.name.split(" ")[1] || p.name;
+    return `<div style="position:absolute;left:${slot.xy[0]}%;top:${slot.xy[1]}%;transform:translate(-50%,-50%);text-align:center;width:66px">
+      <div style="width:26px;height:26px;margin:0 auto;border-radius:50%;background:${bg};border:2.5px solid ${ring};color:#0f172a;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.6)">${p.eff}</div>
+      <div style="background:rgba(15,23,42,.85);color:#fff;font-size:9px;font-weight:700;padding:1px 4px;border-radius:4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${shortName}</div>
+    </div>`;
+  }).join("");
+  return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><h3 style="margin:0">🏟️ Hocanın İlk 11 Dizilişi</h3><span class="bdg bg-g">${formName}</span></div>
+  <div style="position:relative;width:100%;height:330px;background:repeating-linear-gradient(0deg,#15803d,#15803d 27px,#166534 27px,#166534 54px);border:2px solid rgba(255,255,255,.5);border-radius:12px;overflow:hidden">
+    <div style="position:absolute;top:50%;left:0;right:0;height:2px;background:rgba(255,255,255,.4)"></div>
+    <div style="position:absolute;top:50%;left:50%;width:66px;height:66px;border:2px solid rgba(255,255,255,.4);border-radius:50%;transform:translate(-50%,-50%)"></div>
+    <div style="position:absolute;top:0;left:25%;right:25%;height:42px;border:2px solid rgba(255,255,255,.4);border-top:none"></div>
+    <div style="position:absolute;bottom:0;left:25%;right:25%;height:42px;border:2px solid rgba(255,255,255,.4);border-bottom:none"></div>${dots}
+  </div><div style="font-size:10.5px;color:var(--mut);margin-top:6px;text-align:center">🟢 Gözde • 🔴 Sorunlu • Mevkii garantili ilk 11</div>`;
 }
