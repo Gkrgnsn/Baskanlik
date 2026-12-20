@@ -2,7 +2,7 @@
 // KULÜP BAŞKANI 2D SİMÜLASYON - ENGINE.JS (PARÇA 1 / 3)
 // ============================================================================
 
-const DB_BASE_URL = "https://firebaseio.com";
+const DB_BASE_URL = "https://baskanlikoyunu-4184a-default-rtdb.firebaseio.com/";
 
 const GameEngine = {
     roomCode: null,
