@@ -4,9 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Kulüp Başkanı 2D Simülasyon</title>
-<script>window.onerror = function(m, u, l) { alert("Hata: " + m + "\nDosya: " + u + "\nSatır: " + l); };</script>
 <style>
-:root{--bg:#070d19;--card:rgba(30,41,59,.88);--dark:#0b1324;--line:rgba(148,163,184,.18);--grn:#10b981;--blu:#38bdf8;--red:#ef4444;--wrn:#f59e0b;--pur:#a855f7;--txt:#f8fafc;--mut:#94a3b8}
+:root{--bg:#070d19;--card:rgba(30,41,59,.9);--dark:#0b1324;--line:rgba(148,163,184,.18);--grn:#10b981;--blu:#38bdf8;--red:#ef4444;--wrn:#f59e0b;--pur:#a855f7;--txt:#f8fafc;--mut:#94a3b8}
 *{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:radial-gradient(circle at 50% -10%,#132a4a 0%,#070d19 60%);color:var(--txt);padding-bottom:82px;min-height:100vh;overflow-x:hidden}
 body::before{content:"";position:fixed;top:-120px;left:50%;transform:translateX(-50%);width:140%;height:260px;background:radial-gradient(ellipse,rgba(16,185,129,.12),transparent 70%);pointer-events:none;animation:stadiumGlow 6s ease-in-out infinite alternate;z-index:-1}
@@ -16,23 +15,21 @@ body::before{content:"";position:fixed;top:-120px;left:50%;transform:translateX(
 @keyframes floatUp{0%{opacity:1;transform:translate(-50%,0) scale(.9)}100%{opacity:0;transform:translate(-50%,-55px) scale(1.15)}}
 @keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
 .wrap{max-width:520px;margin:0 auto;padding:12px}
-.card{background:var(--card);backdrop-filter:blur(10px);border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35);animation:slideUp .28s ease-out}
-h2,h3{margin:0 0 8px 0;letter-spacing:-.2px}
-.btn{width:100%;padding:11px;border:none;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#10b981,#059669);color:#fff;margin-top:6px;box-shadow:0 4px 12px rgba(16,185,129,.25);transition:transform .15s,box-shadow .15s}
+.card{background:var(--card);backdrop-filter:blur(10px);border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35);animation:slideUp .25s ease-out}
+h2,h3{margin:0 0 8px 0}
+.btn{width:100%;padding:11px;border:none;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#10b981,#059669);color:#fff;margin-top:6px;transition:transform .15s}
 .btn:active{transform:scale(0.96)}
-.btn:disabled{background:#1e293b;color:var(--mut);box-shadow:none;cursor:not-allowed}
-.b-sec{background:#334155;box-shadow:none}.b-wrn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;box-shadow:0 4px 12px rgba(245,158,11,.25)}.b-red{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 4px 12px rgba(239,68,68,.25)}.b-blu{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#000;box-shadow:0 4px 12px rgba(56,189,248,.25)}.b-pur{background:linear-gradient(135deg,#a855f7,#7e22ce);color:#fff}
-input,select{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:var(--dark);color:#fff;font-size:14px;margin-bottom:8px;outline:none;transition:border-color .2s}
-input:focus,select:focus{border-color:var(--grn)}
+.btn:disabled{background:#1e293b;color:var(--mut);cursor:not-allowed}
+.b-sec{background:#334155}.b-wrn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#000}.b-red{background:linear-gradient(135deg,#ef4444,#dc2626)}.b-blu{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#000}.b-pur{background:linear-gradient(135deg,#a855f7,#7e22ce);color:#fff}
+input,select{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:var(--dark);color:#fff;font-size:14px;margin-bottom:8px;outline:none}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
-.st{background:var(--dark);padding:9px 3px;border-radius:12px;text-align:center;border:1px solid var(--line);transition:transform .2s}
-.st:hover{transform:translateY(-2px)}
+.st{background:var(--dark);padding:9px 3px;border-radius:12px;text-align:center;border:1px solid var(--line)}
 .st-l{font-size:9.5px;color:var(--mut)}.st-v{font-size:13px;font-weight:800;margin-top:2px}
-.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(15,23,42,.95);backdrop-filter:blur(12px);display:flex;border-top:1px solid var(--line);z-index:99;padding-bottom:env(safe-area-inset-bottom)}
-.tab{flex:1;padding:10px 1px;text-align:center;font-size:9.5px;font-weight:700;color:var(--mut);cursor:pointer;transition:color .2s,transform .15s}
-.tab.act{color:var(--grn);border-top:3px solid var(--grn);transform:translateY(-1px)}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(15,23,42,.95);backdrop-filter:blur(12px);display:flex;border-top:1px solid var(--line);z-index:99}
+.tab{flex:1;padding:10px 1px;text-align:center;font-size:9.5px;font-weight:700;color:var(--mut);cursor:pointer}
+.tab.act{color:var(--grn);border-top:3px solid var(--grn)}
 table{width:100%;border-collapse:collapse;font-size:11px}
 th,td{padding:6px 3px;text-align:left;border-bottom:1px solid var(--line)}
 .bdg{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;background:#1e293b;display:inline-block}
@@ -42,15 +39,14 @@ th,td{padding:6px 3px;text-align:left;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:none}
 .r-btn{width:auto;padding:7px 8px;margin:0;font-size:10.5px}
 .cbox{background:var(--dark);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px}
-.team-card{background:var(--dark);border:1px solid var(--line);border-radius:13px;padding:11px;text-align:center;cursor:pointer;transition:transform .2s,border-color .2s}
-.team-card:hover:not(.taken){transform:translateY(-3px);border-color:var(--grn)}
+.team-card{background:var(--dark);border:1px solid var(--line);border-radius:13px;padding:11px;text-align:center;cursor:pointer}
 .team-card.taken{opacity:0.45;cursor:not-allowed}
 .log{font-size:12px;padding:7px 0;border-bottom:1px solid var(--line);line-height:1.4}
 .hid{display:none!important}
 .bar{width:100%;height:6px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:5px}
 .fill{height:100%;background:var(--grn);transition:width .4s ease}
-.modal{position:fixed;inset:0;background:rgba(5,10,20,.92);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px;animation:slideUp .25s ease}
-.modal-in{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 15px 40px rgba(0,0,0,.6)}
+.modal{position:fixed;inset:0;background:rgba(5,10,20,.94);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px}
+.modal-in{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;width:100%;max-width:480px;max-height:94vh;overflow-y:auto}
 .goal-flash{animation:pulseGoal .6s ease}
 .floater{position:fixed;left:50%;top:42%;z-index:999;font-weight:900;font-size:18px;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.8);animation:floatUp 1.2s ease-out forwards}
 </style>
@@ -58,10 +54,10 @@ th,td{padding:6px 3px;text-align:left;border-bottom:1px solid var(--line)}
 <body>
 <div class="wrap">
   <div id="loginBox" class="card" style="text-align:center;padding:24px 14px">
-    <div style="font-size:42px;filter:drop-shadow(0 4px 12px rgba(16,185,129,.4))">⚽🎩</div>
+    <div style="font-size:42px">⚽🎩</div>
     <h2>Kulüp Başkanı 2D Simülasyon</h2>
-    <p style="color:var(--mut);font-size:12.5px">FM tarzı 2D canlı maç yayını, menajer pazarlık masası, FFP ve gerçek kulüp yönetimi!</p>
-    <input id="rIn" placeholder="Oda Kodu (Örn: PROLIG1)" style="text-transform:uppercase">
+    <p style="color:var(--mut);font-size:12.5px">Canlı maç motoru, VAR kararları, menajer masası, FFP ve gerçek kulüp yönetimi!</p>
+    <input id="rIn" placeholder="Oda Kodu (Örn: SUPERLIG26)" style="text-transform:uppercase">
     <input id="uIn" placeholder="Kullanıcı Adı (Örn: goker)">
     <input id="pIn" type="password" placeholder="Şifre">
     <button class="btn" id="loginBtn">Giriş Yap / Kayıt Ol</button>
@@ -125,10 +121,9 @@ th,td{padding:6px 3px;text-align:left;border-bottom:1px solid var(--line)}
         <h3>⏱️ Hafta Sonu Kontrolü</h3>
         <p style="font-size:11.5px;color:var(--mut);margin:0 0 8px 0" id="rdyTxt">Kararlarını ver ve hazır ol.</p>
         <button class="btn b-wrn" id="bRdy">✅ Kararlarım Tamam (Hazırım)</button>
-        <button class="btn b-red hid" id="bSim">⚽ HAFTAYI OYNAT (2D Canlı Maç)</button>
+        <button class="btn b-red hid" id="bSim">⚽ HAFTAYI OYNAT (Canlı Maç Motoru)</button>
       </div>
     </div>
-
     <div id="tSquad" class="hid">
       <div class="card" id="pitchBox"></div>
       <div class="card">
@@ -186,22 +181,28 @@ th,td{padding:6px 3px;text-align:left;border-bottom:1px solid var(--line)}
   </div>
 </div>
 
-<!-- MENAJER PAZARLIK MODALI -->
-<div id="negoModal" class="modal hid">
-  <div class="modal-in" id="negoContent"></div>
-</div>
+<div id="negoModal" class="modal hid"><div class="modal-in" id="negoContent"></div></div>
 
-<!-- 2D CANLI MAÇ YAYINI MODALI -->
 <div id="matchModal" class="modal hid">
   <div class="modal-in">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-      <span class="bdg bg-r">🔴 CANLI 2D YAYIN</span>
+      <span class="bdg bg-r">🔴 CANLI MAÇ MOTORU</span>
       <span class="bdg bg-w" id="mClock">0'</span>
     </div>
-    <div id="mScoreBoard" style="text-align:center;font-size:17px;font-weight:900;padding:8px;background:var(--dark);border-radius:10px;margin-bottom:8px"></div>
+    <div id="mScoreBoard" style="text-align:center;font-size:17px;font-weight:900;padding:8px;background:var(--dark);border-radius:10px;margin-bottom:6px"></div>
+    <div style="margin-bottom:6px">
+      <div style="display:flex;justify-content:space-between;font-size:9.5px;color:var(--mut);margin-bottom:2px"><span>Ev Sahibi Baskısı</span><span>Canlı Momentum</span><span>Deplasman Baskısı</span></div>
+      <div style="display:flex;height:6px;background:#1e293b;border-radius:4px;overflow:hidden"><div id="momH" style="width:50%;background:var(--blu);transition:width .3s"></div><div id="momA" style="width:50%;background:var(--red);transition:width .3s"></div></div>
+    </div>
+    <div id="varAlert" class="hid" style="background:rgba(245,158,11,.2);border:1px solid var(--wrn);color:#fef08a;font-size:11.5px;font-weight:800;padding:7px;border-radius:8px;text-align:center;margin-bottom:6px"></div>
     <canvas id="pitchCanvas" width="440" height="270" style="width:100%;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:#15803d;display:block"></canvas>
-    <div id="mEventsLog" style="height:110px;overflow-y:auto;background:var(--dark);border-radius:10px;padding:8px;margin-top:8px;font-size:11.5px"></div>
-    <div class="g3" style="margin-top:8px">
+    <div id="mPresActions" class="g3" style="margin-top:6px">
+      <button class="btn r-btn b-wrn" id="btnLivePrime" onclick="livePresAction('prime')">💰 Prim (1.5M)</button>
+      <button class="btn r-btn b-pur" id="btnLivePush" onclick="livePresAction('push')">🗣️ İleri Çık!</button>
+      <button class="btn r-btn b-blu" id="btnLiveCrowd" onclick="livePresAction('crowd')">🔥 Tribün Coşku</button>
+    </div>
+    <div id="mEventsLog" style="height:105px;overflow-y:auto;background:var(--dark);border-radius:10px;padding:8px;margin-top:6px;font-size:11.5px"></div>
+    <div class="g3" style="margin-top:6px">
       <button class="btn r-btn b-sec" onclick="setMatchSpeed(1)">1x Hız</button>
       <button class="btn r-btn b-blu" onclick="setMatchSpeed(3)">3x Hız</button>
       <button class="btn r-btn b-wrn" onclick="skipMatch2D()">Maçı Bitir ⏭️</button>
