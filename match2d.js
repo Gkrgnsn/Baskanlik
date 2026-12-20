@@ -4,7 +4,7 @@ window.setMatchSpeed = spd => { m2dSpeed = spd; };
 
 window.skipMatch2D = () => {
   if (!m2dState) return;
-  while (m2dMin < 90) advanceMinute(true);
+  while (m2dMin < 90) stepHighlightEngine(true);
 };
 
 function startMatch2D(homeTeam, awayTeam, gHome, gAway, homeScorers, awayScorers, onFinish) {
@@ -15,60 +15,66 @@ function startMatch2D(homeTeam, awayTeam, gHome, gAway, homeScorers, awayScorers
 
   const homeCol = homeTeam.color || '#38bdf8';
   const awayCol = (!awayTeam.color || awayTeam.color === homeCol) ? '#f8fafc' : awayTeam.color;
-  const awayShort = awayCol === '#f8fafc' ? '#0f172a' : '#f8fafc';
 
-  const events = [];
-  const addEv = (cnt, side, list, type) => {
-    for (let i = 0; i < cnt; i++) {
-      events.push({ min: 4 + Math.floor(Math.random() * 84), type, side, name: list[i] || 'Golcü' });
-    }
+  const highlights = [];
+  const usedMins = new Set();
+  const pickMin = () => {
+    let m = 4 + Math.floor(Math.random() * 84);
+    while (usedMins.has(m)) m = (m % 88) + 2;
+    usedMins.add(m); return m;
   };
-  addEv(gHome, 'H', homeScorers, 'GOAL');
-  addEv(gAway, 'A', awayScorers, 'GOAL');
-  for (let i = 0; i < 4; i++) events.push({ min: 8 + Math.floor(Math.random()*78), type: 'SHOT', side: Math.random()<0.5?'H':'A', name: 'Kaleci Kurtardı' });
-  if (Math.random() < 0.5) events.push({ min: 15 + Math.floor(Math.random()*68), type: 'CARD', side: Math.random()<0.5?'H':'A', name: 'Sarı Kart' });
-  events.sort((a, b) => a.min - b.min);
 
-  const mkPlayers = (team, isHome) => {
-    const form = [[26,135],[92,42],[92,102],[92,168],[92,228],[172,52],[172,135],[172,218],[262,45],[282,135],[262,225]];
+  for (let i = 0; i < gHome; i++) highlights.push({ min: pickMin(), side: 'H', outcome: 'GOAL', scorer: homeScorers[i] || 'Golcü', style: Math.random()<0.5?'WING':'THROUGH' });
+  for (let i = 0; i < gAway; i++) highlights.push({ min: pickMin(), side: 'A', outcome: 'GOAL', scorer: awayScorers[i] || 'Forvet', style: Math.random()<0.5?'WING':'THROUGH' });
+  for (let i = 0; i < 3; i++) highlights.push({ min: pickMin(), side: Math.random()<0.5?'H':'A', outcome: 'SAVE', scorer: 'Kaleci', style: Math.random()<0.5?'WING':'THROUGH' });
+  highlights.sort((a, b) => a.min - b.min);
+
+  const mkTeam = (team, isHome) => {
+    const slots = [[24,135],[95,38],[95,100],[95,170],[95,232],[185,55],[185,135],[185,215],[285,40],[295,135],[285,230]];
     const sq = (team.squad || []).filter(p => p.tier === 'A').slice(0, 11);
-    return form.map(([x, y], i) => ({
+    return slots.map(([x, y], i) => ({
       x: isHome ? x : 440 - x, y: isHome ? y : 270 - y,
       bx: isHome ? x : 440 - x, by: isHome ? y : 270 - y,
+      tx: isHome ? x : 440 - x, ty: isHome ? y : 270 - y,
       num: i + 1, name: (sq[i]?.name || `#${i+1}`).split(' ').pop(),
-      fullName: sq[i]?.name || `Oyuncu #${i+1}`, phase: Math.random() * 6
+      fullName: sq[i]?.name || `Oyuncu #${i+1}`
     }));
   };
 
   m2dState = {
-    h: homeTeam, a: awayTeam, homeCol, awayCol, awayShort, sH: 0, sA: 0, events, onFinish,
-    hPl: mkPlayers(homeTeam, true), aPl: mkPlayers(awayTeam, false),
-    ball: { x: 220, y: 135, z: 0, tx: 220, ty: 135, tz: 0 },
-    passFrom: null, poss: 'H', holder: null, netShake: 0, slowMo: 0, confetti: [],
+    h: homeTeam, a: awayTeam, homeCol, awayCol, sH: 0, sA: 0, highlights, onFinish,
+    hPl: mkTeam(homeTeam, true), aPl: mkTeam(awayTeam, false),
+    ball: { x: 220, y: 135, vx: 0, vy: 0, trail: [] },
+    activeClip: null, holder: null, goalLog: [], banner: "⏱️ Dakikalar akıyor... Önemli pozisyon bekleniyor",
     possH: 50, shotsH: gHome + 2, shotsA: gAway + 2, onTargetH: gHome + 1, onTargetA: gAway + 1,
     cornersH: 2 + Math.floor(Math.random()*5), cornersA: 2 + Math.floor(Math.random()*5),
-    goalLog: [], banner: "", finished: false
+    netShake: 0, finished: false
   };
-  m2dState.holder = m2dState.hPl[6];
 
   $('mScoreBoard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
     <span style="color:${homeCol};font-size:13.5px;font-weight:800">● ${homeTeam.name}</span>
     <span style="font-size:20px;background:#070d19;padding:3px 14px;border-radius:8px;border:1px solid #334155">0 - 0</span>
     <span style="color:${awayCol};font-size:13.5px;font-weight:800">${awayTeam.name} ●</span>
-  </div><div id="mSubStat" style="font-size:10px;color:#94a3b8;margin-top:4px">Topla Oynama: %50 - %50 • Şut: 0 - 0</div>`;
-  $('mEventsLog').innerHTML = `<div class="log">🎙️ Hakem ilk düdüğü çaldı ve dev maç başladı!</div>`;
+  </div>`;
+  $('mEventsLog').style.height = '110px';
+  $('mEventsLog').innerHTML = `<div class="log">🎙️ FM Önemli Pozisyonlar Modu: Kritik ataklar canlı yayınlanacak!</div>`;
   $('mClock').innerText = "0'";
 
   if (m2dAnim) cancelAnimationFrame(m2dAnim);
   const loop = (now) => {
     if (!m2dState) return;
-    const baseMs = m2dState.slowMo > 0 ? 320 : (m2dSpeed === 3 ? 55 : 175);
-    if (now - m2dLastTick >= baseMs && m2dMin < 90) {
-      advanceMinute(false);
-      m2dLastTick = now;
+    if (m2dState.activeClip) {
+      updateActiveClip();
+      renderFM2D();
+    } else {
+      const tickMs = m2dSpeed === 3 ? 35 : 95;
+      if (now - m2dLastTick >= tickMs && m2dMin < 90) {
+        stepHighlightEngine(false);
+        m2dLastTick = now;
+      }
+      renderFM2D();
     }
-    if (!m2dState.finished) renderStadium25D();
-    m2dAnim = requestAnimationFrame(loop);
+    if (!m2dState.finished) m2dAnim = requestAnimationFrame(loop);
   };
   m2dAnim = requestAnimationFrame(loop);
 }
@@ -88,12 +94,11 @@ function showPostMatchReport() {
   const mvpGoal = st.goalLog.find(g => g.side === winSide);
   const mvpName = mvpGoal ? mvpGoal.name : (winSide === 'H' ? st.hPl[6].fullName : st.aPl[6].fullName);
   const mvpTeam = winSide === 'H' ? st.h.name : st.a.name;
-  const mvpRating = (8.1 + Math.random() * 1.4).toFixed(1);
+  const mvpRating = (8.2 + Math.random() * 1.3).toFixed(1);
   const pH = Math.round(st.possH), pA = 100 - pH;
 
   const statRow = (label, v1, v2) => {
-    const tot = (v1 + v2) || 1;
-    const w1 = Math.round((v1 / tot) * 100);
+    const tot = (v1 + v2) || 1, w1 = Math.round((v1 / tot) * 100);
     return `<div style="margin-bottom:8px">
       <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px"><b>${v1}</b><span style="color:#94a3b8">${label}</span><b>${v2}</b></div>
       <div style="display:flex;height:6px;background:#1e293b;border-radius:4px;overflow:hidden"><div style="width:${w1}%;background:${st.homeCol}"></div><div style="width:${100-w1}%;background:${st.awayCol}"></div></div>
@@ -117,183 +122,187 @@ function showPostMatchReport() {
     <button class="btn" style="margin-top:8px" onclick="closeMatchReport()">✅ Raporu Kapat & Devam Et</button>`;
 }
 
-function advanceMinute(isSkip) {
+function stepHighlightEngine(isSkip) {
   if (!m2dState || m2dState.finished) return;
   m2dMin++;
   $('mClock').innerText = m2dMin + "'";
   const st = m2dState;
-  if (st.slowMo > 0) st.slowMo--;
-  if (st.poss === 'H') st.possH = Math.min(68, +(st.possH + 0.15).toFixed(1));
-  else st.possH = Math.max(32, +(st.possH - 0.15).toFixed(1));
 
-  while (st.events.length && st.events[0].min <= m2dMin) {
-    const ev = st.events.shift();
-    if (ev.type === 'GOAL') {
-      st.poss = ev.side;
-      const teamPl = ev.side === 'H' ? st.hPl : st.aPl;
-      st.holder = teamPl[9];
-      st.passFrom = { x: st.holder.x, y: st.holder.y };
-      st.ball.x = st.holder.x; st.ball.y = st.holder.y; st.ball.z = 2;
-      st.ball.tx = ev.side === 'H' ? 426 : 14;
-      st.ball.ty = 122 + Math.random() * 26;
-      st.ball.tz = 14;
-      st.netShake = 22; st.slowMo = 4;
-      if (ev.side === 'H') st.sH++; else st.sA++;
-      const tName = ev.side === 'H' ? st.h.name : st.a.name;
-      st.goalLog.push({ min: m2dMin, name: ev.name, side: ev.side, team: tName });
-      st.banner = `⚽ GOOOL! ${ev.name} (${m2dMin}')`;
-      for (let c = 0; c < 35; c++) st.confetti.push({ x: 220, y: 110, vx: (Math.random()-0.5)*9, vy: -2 - Math.random()*5, col: ev.side==='H'?st.homeCol:st.awayCol, life: 45 });
-      $('mScoreBoard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
-        <span style="color:${st.homeCol};font-size:13.5px;font-weight:800">● ${st.h.name}</span>
-        <span style="font-size:20px;background:#070d19;padding:3px 14px;border-radius:8px;border:1px solid #34d399">${st.sH} - ${st.sA}</span>
-        <span style="color:${st.awayCol};font-size:13.5px;font-weight:800">${st.a.name} ●</span>
-      </div><div id="mSubStat" style="font-size:10px;color:#94a3b8;margin-top:4px">Topla Oynama: %${Math.round(st.possH)} - %${100-Math.round(st.possH)}</div>`;
-      if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#34d399">⚽ <b>${m2dMin}' GOOOL! ${tName}</b> — ${ev.name} ağları sarstı!</div>` + $('mEventsLog').innerHTML;
-    } else if (ev.type === 'SHOT' && !isSkip) {
-      st.ball.tx = ev.side === 'H' ? 418 : 22; st.ball.ty = 135; st.ball.tz = 18;
-      const tName = ev.side === 'H' ? st.h.name : st.a.name;
-      $('mEventsLog').innerHTML = `<div class="log" style="color:#38bdf8">🧤 <b>${m2dMin}' Kurtarış!</b> ${tName} şutunu kaleci son anda çıkardı!</div>` + $('mEventsLog').innerHTML;
-    } else if (ev.type === 'CARD' && !isSkip) {
-      const tName = ev.side === 'H' ? st.h.name : st.a.name;
-      $('mEventsLog').innerHTML = `<div class="log" style="color:#fbbf24">🟨 <b>${m2dMin}' Sarı Kart:</b> ${tName} oyuncusu kart gördü.</div>` + $('mEventsLog').innerHTML;
+  if (st.highlights.length && st.highlights[0].min <= m2dMin) {
+    const hl = st.highlights.shift();
+    if (isSkip) {
+      applyHighlightOutcome(hl, true);
+    } else {
+      launchAttackClip(hl);
+      return;
     }
   }
-
-  if (m2dMin % 2 === 0 && st.netShake <= 0) {
-    st.banner = "";
-    st.passFrom = { x: st.ball.x, y: st.ball.y };
-    if (Math.random() < 0.22) st.poss = st.poss === 'H' ? 'A' : 'H';
-    const pool = st.poss === 'H' ? st.hPl : st.aPl;
-    const isCross = Math.random() < 0.28;
-    const nextIdx = isCross ? (8 + Math.floor(Math.random()*3)) : (1 + Math.floor(Math.random()*9));
-    st.holder = pool[nextIdx];
-    st.ball.tx = st.holder.x + (Math.random()*10 - 5);
-    st.ball.ty = st.holder.y + (Math.random()*10 - 5);
-    st.ball.tz = isCross ? 22 : 3;
-    if (!isSkip && $('mSubStat')) $('mSubStat').innerText = `Topla Oynama: %${Math.round(st.possH)} - %${100-Math.round(st.possH)}`;
-  }
-
   if (m2dMin >= 90) showPostMatchReport();
 }
-function proj25(x, y) {
-  const nx = x / 440, ny = y / 270;
-  const topW = 340, botW = 424, topY = 34, botY = 256;
-  const curY = topY + ny * (botY - topY);
-  const curW = topW + ny * (botW - topW);
-  const curX = (440 - curW) / 2 + nx * curW;
-  const scale = 0.78 + ny * 0.34;
-  return { sx: curX, sy: curY, sc: scale };
+
+function launchAttackClip(hl) {
+  const st = m2dState, isH = hl.side === 'H';
+  const atk = isH ? st.hPl : st.aPl, def = isH ? st.aPl : st.hPl;
+  const dir = isH ? 1 : -1;
+  const startX = 220 - dir * 30, goalX = isH ? 426 : 14;
+
+  // Orta saha başlatır, kanada veya araya oynar, forvet bitirir
+  const mid = atk[6], winger = atk[hl.style === 'WING' ? 8 : 10], striker = atk[9];
+  mid.x = startX; mid.y = 135;
+  winger.x = startX + dir * 45; winger.y = hl.style === 'WING' ? 42 : 115;
+  striker.x = startX + dir * 75; striker.y = 148;
+  striker.name = hl.scorer.split(' ').pop();
+
+  // Savunmacıları pozisyona çek
+  def[1].x = goalX - dir * 55; def[1].y = 85;
+  def[2].x = goalX - dir * 45; def[2].y = 135;
+  def[3].x = goalX - dir * 55; def[3].y = 185;
+  def[0].x = isH ? 416 : 24; def[0].y = 135;
+
+  st.ball.x = mid.x; st.ball.y = mid.y; st.ball.trail = [];
+  st.holder = mid;
+  st.banner = `⚡ ${m2dMin}' TEHLİKELİ ATAK! (${isH ? st.h.name : st.a.name})`;
+  st.activeClip = { hl, phase: 0, timer: 0, mid, winger, striker, gk: def[0], goalX, dir };
 }
 
-function renderStadium25D() {
+function applyHighlightOutcome(hl, isSkip) {
+  const st = m2dState;
+  const tName = hl.side === 'H' ? st.h.name : st.a.name;
+  if (hl.outcome === 'GOAL') {
+    if (hl.side === 'H') st.sH++; else st.sA++;
+    st.goalLog.push({ min: hl.min, name: hl.scorer, side: hl.side, team: tName });
+    st.netShake = 20;
+    $('mScoreBoard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="color:${st.homeCol};font-size:13.5px;font-weight:800">● ${st.h.name}</span>
+      <span style="font-size:20px;background:#070d19;padding:3px 14px;border-radius:8px;border:1px solid #34d399">${st.sH} - ${st.sA}</span>
+      <span style="color:${st.awayCol};font-size:13.5px;font-weight:800">${st.a.name} ●</span>
+    </div>`;
+    if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#34d399">⚽ <b>${hl.min}' GOOOL! ${tName}</b> — ${hl.scorer} ağları havalandırdı!</div>` + $('mEventsLog').innerHTML;
+  } else if (!isSkip) {
+    $('mEventsLog').innerHTML = `<div class="log" style="color:#38bdf8">🧤 <b>${hl.min}' İnanılmaz Kurtarış!</b> ${tName} şutunu kaleci uçarak çıkardı!</div>` + $('mEventsLog').innerHTML;
+  }
+}
+function updateActiveClip() {
+  const st = m2dState, cl = st.activeClip;
+  if (!cl) return;
+  cl.timer++;
+  const { mid, winger, striker, gk, goalX, dir, hl } = cl;
+
+  if (cl.phase === 0) {
+    // 1. Aşama: Orta saha topu sürer ve kanada/araya koşu yoluna pas atar
+    mid.x += dir * 1.4;
+    winger.x += dir * 2.3;
+    striker.x += dir * 1.9;
+    st.ball.x = mid.x; st.ball.y = mid.y;
+    if (cl.timer >= 24) {
+      cl.phase = 1; cl.timer = 0; st.holder = winger;
+    }
+  } else if (cl.phase === 1) {
+    // 2. Aşama: Top koşu yolundaki kanat/ara oyuncusuna gider, çizgiye iner
+    winger.x += dir * 2.2;
+    striker.x += dir * 1.8;
+    striker.y += (135 - striker.y) * 0.08;
+    st.ball.x += (winger.x - st.ball.x) * 0.25;
+    st.ball.y += (winger.y - st.ball.y) * 0.25;
+    if (cl.timer >= 28) {
+      cl.phase = 2; cl.timer = 0; st.holder = striker;
+    }
+  } else if (cl.phase === 2) {
+    // 3. Aşama: Ceza sahasına orta / ara pası ve forvetin gelişine şutu
+    striker.x += dir * 1.2;
+    st.ball.x += (striker.x - st.ball.x) * 0.3;
+    st.ball.y += (striker.y - st.ball.y) * 0.3;
+    if (cl.timer >= 18) {
+      cl.phase = 3; cl.timer = 0;
+      cl.shotTargetY = hl.outcome === 'GOAL' ? (122 + Math.random()*26) : 135;
+      applyHighlightOutcome(hl, false);
+    }
+  } else if (cl.phase === 3) {
+    // 4. Aşama: Şut anı ve kalecinin uçuşu
+    const tx = hl.outcome === 'GOAL' ? (goalX + dir * 6) : (gk.x - dir * 4);
+    st.ball.x += (tx - st.ball.x) * 0.28;
+    st.ball.y += (cl.shotTargetY - st.ball.y) * 0.28;
+    gk.y += ((hl.outcome === 'GOAL' ? (270 - cl.shotTargetY) : cl.shotTargetY) - gk.y) * 0.16;
+    if (cl.timer >= 32) {
+      st.activeClip = null;
+      st.banner = "⏱️ Dakikalar akıyor... Önemli pozisyon bekleniyor";
+      st.hPl.forEach(p => { p.x = p.bx; p.y = p.by; });
+      st.aPl.forEach(p => { p.x = p.bx; p.y = p.by; });
+      st.ball.x = 220; st.ball.y = 135; st.ball.trail = [];
+      if (m2dMin >= 90) showPostMatchReport();
+    }
+  }
+  st.ball.trail.push({ x: st.ball.x, y: st.ball.y });
+  if (st.ball.trail.length > 8) st.ball.trail.shift();
+}
+
+function renderFM2D() {
   const cv = $('pitchCanvas');
   if (!cv || !m2dState) return;
-  const ctx = cv.getContext('2d'), st = m2dState, b = st.ball;
-
-  const spd = st.slowMo > 0 ? 0.08 : 0.18;
-  b.x += (b.tx - b.x) * spd;
-  b.y += (b.ty - b.y) * spd;
-  b.z += (b.tz - b.z) * 0.14;
-  if (Math.abs(b.tx - b.x) < 12) b.tz = 0;
+  const ctx = cv.getContext('2d'), st = m2dState;
 
   ctx.clearRect(0, 0, 440, 270);
-  const sky = ctx.createLinearGradient(0, 0, 0, 45);
-  sky.addColorStop(0, '#091326'); sky.addColorStop(1, '#1e293b');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, 440, 45);
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  for (let i = 0; i < 44; i++) ctx.fillRect(i * 10 + 2, 16 + (i%3)*4, 6, 12);
-
-  ctx.beginPath();
-  ctx.moveTo(50, 34); ctx.lineTo(390, 34); ctx.lineTo(432, 256); ctx.lineTo(8, 256);
-  ctx.closePath(); ctx.fillStyle = '#15803d'; ctx.fill();
-
-  for (let i = 0; i < 10; i++) {
-    const p1 = proj25(i * 44, 0), p2 = proj25((i + 1) * 44, 0);
-    const p3 = proj25((i + 1) * 44, 270), p4 = proj25(i * 44, 270);
-    ctx.beginPath(); ctx.moveTo(p1.sx, p1.sy); ctx.lineTo(p2.sx, p2.sy);
-    ctx.lineTo(p3.sx, p3.sy); ctx.lineTo(p4.sx, p4.sy); ctx.closePath();
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(22,101,52,0.55)' : 'rgba(21,128,61,0.35)'; ctx.fill();
+  // Çim biçme desenleri
+  for (let i = 0; i < 12; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
+    ctx.fillRect(i * (440/12), 0, (440/12) + 1, 270);
   }
+  // Saha çizgileri
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
+  ctx.strokeRect(14, 12, 412, 246);
+  ctx.beginPath(); ctx.moveTo(220, 12); ctx.lineTo(220, 258); ctx.stroke();
+  ctx.beginPath(); ctx.arc(220, 135, 34, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeRect(14, 72, 54, 126); ctx.strokeRect(372, 72, 54, 126);
+  ctx.strokeRect(14, 102, 20, 66); ctx.strokeRect(406, 102, 20, 66);
 
-  ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1.6;
-  const c1 = proj25(12,10), c2 = proj25(428,10), c3 = proj25(428,260), c4 = proj25(12,260);
-  ctx.beginPath(); ctx.moveTo(c1.sx,c1.sy); ctx.lineTo(c2.sx,c2.sy); ctx.lineTo(c3.sx,c3.sy); ctx.lineTo(c4.sx,c4.sy); ctx.closePath(); ctx.stroke();
-  const m1 = proj25(220,10), m2 = proj25(220,260);
-  ctx.beginPath(); ctx.moveTo(m1.sx,m1.sy); ctx.lineTo(m2.sx,m2.sy); ctx.stroke();
-  const mc = proj25(220,135);
-  ctx.beginPath(); ctx.ellipse(mc.sx, mc.sy, 32, 18, 0, 0, Math.PI*2); ctx.stroke();
-
-  // Pas yönü çizgisi
-  if (st.passFrom) {
-    const pf = proj25(st.passFrom.x, st.passFrom.y), pt = proj25(b.tx, b.ty);
-    ctx.strokeStyle = 'rgba(254,240,138,0.35)'; ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(pf.sx, pf.sy); ctx.lineTo(pt.sx, pt.sy); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  const shake = st.netShake > 0 ? Math.sin(st.netShake * 1.6) * 3 : 0;
+  // Kaleler
+  const shake = st.netShake > 0 ? Math.sin(st.netShake * 1.5) * 3 : 0;
   if (st.netShake > 0) st.netShake--;
-  const drawGoal3D = (gx) => {
-    const gt = proj25(gx, 108), gb = proj25(gx, 162);
-    ctx.fillStyle = 'rgba(255,255,255,0.22)';
-    ctx.fillRect(gt.sx - 6 + shake, gt.sy - 16, 12, gb.sy - gt.sy + 16);
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-    ctx.strokeRect(gt.sx - 6 + shake, gt.sy - 16, 12, gb.sy - gt.sy + 16);
+  ctx.fillStyle = 'rgba(255,255,255,0.28)';
+  ctx.fillRect(4 + shake, 112, 10, 46); ctx.fillRect(426 + shake, 112, 10, 46);
+  ctx.strokeStyle = '#fff'; ctx.strokeRect(4 + shake, 112, 10, 46); ctx.strokeRect(426 + shake, 112, 10, 46);
+
+  // Oyuncular (FM 2D Klasik Taşlar)
+  const drawPlayers = (list, col) => {
+    list.forEach((p, i) => {
+      if (!st.activeClip && i > 0) {
+        p.x = p.bx + Math.sin((m2dMin + i) * 0.3) * 6;
+        p.y = p.by + Math.cos((m2dMin + i) * 0.3) * 5;
+      }
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 7.5, 3, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+
+      ctx.beginPath(); ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = i === 0 ? '#f59e0b' : col; ctx.fill();
+      ctx.strokeStyle = st.holder === p ? '#fef08a' : '#0f172a';
+      ctx.lineWidth = st.holder === p ? 2.5 : 1.5; ctx.stroke();
+
+      ctx.fillStyle = col === '#f8fafc' ? '#0f172a' : '#ffffff';
+      ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(p.num, p.x, p.y + 3);
+
+      if (st.activeClip && (st.holder === p || i === 9)) {
+        ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.fillRect(p.x - 24, p.y - 20, 48, 10);
+        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 7.5px sans-serif';
+        ctx.fillText(p.name, p.x, p.y - 12.5);
+      }
+    });
   };
-  drawGoal3D(12); drawGoal3D(428);
 
-  const allActors = [
-    ...st.hPl.map((p, i) => ({ p, col: st.homeCol, shortCol: '#0f172a', isHome: true, isGk: i===0 })),
-    ...st.aPl.map((p, i) => ({ p, col: st.awayCol, shortCol: st.awayShort, isHome: false, isGk: i===0 }))
-  ];
+  drawPlayers(st.hPl, st.homeCol);
+  drawPlayers(st.aPl, st.awayCol);
 
-  allActors.forEach(({ p, isHome, isGk }) => {
-    if (!isGk) {
-      const shiftX = (b.x - 220) * (isHome ? 0.38 : 0.34);
-      const shiftY = (b.y - 135) * 0.26;
-      const tx = Math.max(24, Math.min(416, p.bx + shiftX));
-      const ty = Math.max(22, Math.min(248, p.by + shiftY));
-      p.x += (tx - p.x) * 0.055; p.y += (ty - p.y) * 0.055;
-      p.phase += 0.25;
-    }
+  // Top İzi & Top
+  st.ball.trail.forEach((pt, idx) => {
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, (idx + 1) * 0.5, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255,255,255,${(idx + 1) * 0.06})`; ctx.fill();
   });
-  allActors.sort((a, b2) => a.p.y - b2.p.y);
+  ctx.beginPath(); ctx.arc(st.ball.x, st.ball.y, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke();
 
-  allActors.forEach(({ p, col, shortCol, isGk }) => {
-    const { sx, sy, sc } = proj25(p.x, p.y);
-    const legSwing = Math.sin(p.phase) * 3 * sc;
-    ctx.beginPath(); ctx.ellipse(sx, sy, 7*sc, 3*sc, 0, 0, Math.PI*2);
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
-    ctx.strokeStyle = shortCol; ctx.lineWidth = 2.2 * sc;
-    ctx.beginPath(); ctx.moveTo(sx - 2*sc, sy - 5*sc); ctx.lineTo(sx - 2*sc + legSwing, sy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(sx + 2*sc, sy - 5*sc); ctx.lineTo(sx + 2*sc - legSwing, sy); ctx.stroke();
-    ctx.fillStyle = isGk ? '#f59e0b' : col;
-    ctx.beginPath(); ctx.roundRect(sx - 5.5*sc, sy - 14*sc, 11*sc, 9.5*sc, 3*sc); ctx.fill();
-    ctx.strokeStyle = st.holder === p ? '#fef08a' : '#0f172a'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.beginPath(); ctx.arc(sx, sy - 17*sc, 3.6*sc, 0, Math.PI*2);
-    ctx.fillStyle = '#fde68a'; ctx.fill();
-    if (st.holder === p) {
-      ctx.fillStyle = 'rgba(15,23,42,0.9)'; ctx.fillRect(sx - 24, sy - 31*sc, 48, 10);
-      ctx.fillStyle = '#fef08a'; ctx.font = 'bold 7.5px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(p.name, sx, sy - 23.5*sc);
-    }
-  });
-
-  const bp = proj25(b.x, b.y);
-  ctx.beginPath(); ctx.ellipse(bp.sx, bp.sy, 4.5*bp.sc, 2*bp.sc, 0, 0, Math.PI*2);
-  ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
-  const ballR = (4.2 + b.z * 0.12) * bp.sc;
-  ctx.beginPath(); ctx.arc(bp.sx, bp.sy - b.z * bp.sc, ballR, 0, Math.PI*2);
-  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke();
-
-  st.confetti.forEach(cf => {
-    cf.x += cf.vx; cf.y += cf.vy; cf.vy += 0.25; cf.life--;
-    ctx.fillStyle = cf.col; ctx.fillRect(cf.x, cf.y, 4, 4);
-  });
-  st.confetti = st.confetti.filter(cf => cf.life > 0);
-  if (st.banner) {
-    ctx.fillStyle = 'rgba(16,185,129,0.94)'; ctx.fillRect(70, 232, 300, 24);
-    ctx.fillStyle = '#070d19'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(st.banner, 220, 248);
-  }
+  // Alt Spiker Durum Çubuğu
+  ctx.fillStyle = 'rgba(7,13,25,0.86)'; ctx.fillRect(14, 240, 412, 18);
+  ctx.fillStyle = st.activeClip ? '#fbbf24' : '#cbd5e1';
+  ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(st.banner, 220, 252);
 }
