@@ -11,6 +11,7 @@ const GAME_CONFIG = {
     minSquadSize: 18
 };
 
+
 // 18 Benzersiz Teknik Direktör Havuzu
 const COACH_POOL = [
     { id: "c1", name: "Kaan 'Profesör' Arslan", style: "Gegenpress", formation: "4-2-3-1", rating: 88, wage: 45000, youthFocus: 85, ego: 70, trait: "Taktik Deha" },
