@@ -1,4 +1,3 @@
-javascript
 const DB_BASE = ["https://", "baskanlikoyunu-4184a-default-rtdb", ".", "firebaseio", ".", "com"].join("");
 const dbGet = async p => (await fetch(`${DB_BASE}/${p}.json`)).json();
 const dbPut = async (p, d) => (await fetch(`${DB_BASE}/${p}.json`, {method:"PUT", body:JSON.stringify(d)})).json();
