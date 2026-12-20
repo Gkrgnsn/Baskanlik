@@ -11,8 +11,6 @@ const GAME_CONFIG = {
     minSquadSize: 18
 };
 
-
-// 18 Benzersiz Teknik Direktör Havuzu
 const COACH_POOL = [
     { id: "c1", name: "Kaan 'Profesör' Arslan", style: "Gegenpress", formation: "4-2-3-1", rating: 88, wage: 45000, youthFocus: 85, ego: 70, trait: "Taktik Deha" },
     { id: "c2", name: "Volkan Demir", style: "Katı Savunma", formation: "5-3-2", rating: 82, wage: 32000, youthFocus: 50, ego: 80, trait: "Otobüs Çeker" },
@@ -34,7 +32,6 @@ const COACH_POOL = [
     { id: "c18", name: "Turgut Kaya", style: "Çanakkale Geçilmez", formation: "5-4-1", rating: 73, wage: 15000, youthFocus: 40, ego: 50, trait: "Kümede Tutma Uzmanı" }
 ];
 
-// 12 Kapalı Kutu Kurgusal Kulüp Şablonu (Bütçe, Güç, İtibar ve Mali Durum Gizli Başlar)
 const MYSTERY_CLUBS = [
     { id: "club_1", name: "Anadolu Kartalları FK", short: "ANK", color1: "#e11d48", color2: "#ffffff", tier: 1, hiddenBudget: 42000000, hiddenDebt: 5000000, rep: 85, fanBase: 90, stadiumCap: 45000 },
     { id: "club_2", name: "Boğaziçi Atletik", short: "BOG", color1: "#1d4ed8", color2: "#facc15", tier: 1, hiddenBudget: 48000000, hiddenDebt: 12000000, rep: 88, fanBase: 92, stadiumCap: 50000 },
@@ -57,7 +54,7 @@ const FIRST_NAMES = [
     "Arda", "Kerem", "Barış", "Ferdi", "İrfan", "Cengiz", "Hakan", "Orkun", "Mert", "Uğurcan",
     "Altay", "Merih", "Çağlar", "Abdülkerim", "Kaan", "Salih", "İsmail", "Yunus", "Semih", "Kenan",
     "Can", "Emirhan", "Eren", "Ozan", "Dorukhan", "Taylan", "Berkan", "Yusuf", "Enes", "Halil",
-    "Luka", "Mateo", "Marco", "lucas", "Carlos", "Diego", "Julian", "Victor", "Dries", "Mauro",
+    "Luka", "Mateo", "Marco", "Lucas", "Carlos", "Diego", "Julian", "Victor", "Dries", "Mauro",
     "Edin", "Dusan", "Fred", "Sebastian", "Rafa", "Gedson", "Rachid", "Sofyan", "Hakim", "Wilfried"
 ];
 
@@ -69,7 +66,6 @@ const LAST_NAMES = [
     "Dzeko", "Tadic", "Szymanski", "Fernandes", "Ghezzal", "Amrabat", "Ziyech", "Zaha", "Torreira", "Muslera"
 ];
 
-// 24 Kişilik Dengeli Kadro Mevki Dağılımı
 const SQUAD_TEMPLATE = [
     "GK", "GK", "GK",
     "DR", "DR", "DL", "DL", "DC", "DC", "DC", "DC",
@@ -77,13 +73,11 @@ const SQUAD_TEMPLATE = [
     "AMR", "AMR", "AML", "AML", "ST", "ST"
 ];
 
-// FM Detaylı Tekil Oyuncu Üretici
 function generatePlayer(id, pos, tier, clubId, forceWonderkid = false) {
     const fName = FIRST_NAMES[Math.floor(Math.random() * FIRST_NAMES.length)];
     const lName = LAST_NAMES[Math.floor(Math.random() * LAST_NAMES.length)];
     const fullName = `${fName.charAt(0).toUpperCase() + fName.slice(1)} ${lName}`;
 
-    // Yaş ve Potansiyel Hesaplama
     let age = forceWonderkid ? (17 + Math.floor(Math.random() * 4)) : (18 + Math.floor(Math.random() * 17));
     let baseOvr = tier === 1 ? 74 : (tier === 2 ? 68 : 62);
     if (forceWonderkid) baseOvr -= 4;
@@ -91,58 +85,42 @@ function generatePlayer(id, pos, tier, clubId, forceWonderkid = false) {
     let ovr = Math.min(92, Math.max(55, baseOvr + Math.floor(Math.random() * 11) - 3));
     let pot = age <= 23 ? Math.min(96, ovr + 5 + Math.floor(Math.random() * 12)) : ovr + Math.floor(Math.random() * 3);
 
-    // Gizli Karakter & Kronik Sakatlık Riski
-    const injuryProne = Math.floor(Math.random() * 100); // > 80 ise kronik sakatlık riski yüksek
+    const injuryProne = Math.floor(Math.random() * 100);
     const loyalty = 20 + Math.floor(Math.random() * 80);
     const ambition = 30 + Math.floor(Math.random() * 70);
     const professionalism = 25 + Math.floor(Math.random() * 75);
     const controversy = Math.floor(Math.random() * 100);
-
-    // Kulüp Efsanesi Kontrolü (28+ yaş, yüksek sadakat ve iyi güç)
     const isLegend = (age >= 28 && loyalty >= 75 && ovr >= baseOvr + 2);
 
-    // Piyasa Değeri ve Haftalık Maaş
     const ageFactor = age < 24 ? 1.35 : (age > 30 ? 0.65 : 1.0);
     const marketValue = Math.round((Math.pow(ovr - 45, 3) * 140 * ageFactor) / 10000) * 10000;
     const wage = Math.round((marketValue * 0.0045) / 500) * 500;
 
     return {
-        id: id,
-        clubId: clubId,
-        name: fullName,
-        age: age,
-        pos: pos,
-        ovr: ovr,
-        pot: pot,
+        id, clubId, name: fullName, age, pos, ovr, pot,
         morale: 75 + Math.floor(Math.random() * 15),
         fitness: 90 + Math.floor(Math.random() * 10),
         marketValue: Math.max(150000, marketValue),
         wage: Math.max(2500, wage),
-        contractWeeks: 22 + Math.floor(Math.random() * 66), // 1 ila 3 sezon arası
+        contractWeeks: 22 + Math.floor(Math.random() * 66),
         injuryWeeks: 0,
-        injuryProne: injuryProne,
+        injuryProne,
         isChronic: injuryProne >= 82,
-        isLegend: isLegend,
+        isLegend,
         isWonderkid: (age <= 20 && pot >= 84),
         traits: { loyalty, ambition, professionalism, controversy },
         stats: { goals: 0, assists: 0, apps: 0, yellowCards: 0, redCards: 0, avgRating: 6.8 }
     };
 }
 
-// Kulüp İçin 24 Kişilik Tam Kadro Üretici
 function generateClubSquad(club) {
     const squad = [];
     const wonderkidIndex = Math.floor(Math.random() * SQUAD_TEMPLATE.length);
-
     SQUAD_TEMPLATE.forEach((pos, idx) => {
-        const isWk = (idx === wonderkidIndex);
-        const player = generatePlayer(`${club.id}_p${idx + 1}`, pos, club.tier, club.id, isWk);
-        squad.push(player);
+        squad.push(generatePlayer(`${club.id}_p${idx + 1}`, pos, club.tier, club.id, idx === wonderkidIndex));
     });
-
     return squad;
 }
-
 // ============================================================================
 // KULÜP BAŞKANI 2D SİMÜLASYON - DATA.JS (PARÇA 3 / 3)
 // ============================================================================
@@ -161,26 +139,17 @@ const FORMATIONS = {
     "5-4-1":   ["GK", "DR", "DC", "DC", "DC", "DL", "AMR", "MC", "MC", "AML", "ST"]
 };
 
-// Yakın Mevki Uyumluluk Haritası (Tam mevki yoksa ceza puanı düşülerek yerleştirir)
 const POS_FALLBACKS = {
-    "GK":  ["GK"],
-    "DR":  ["DR", "DC", "DMC", "AMR"],
-    "DL":  ["DL", "DC", "DMC", "AML"],
-    "DC":  ["DC", "DMC", "DR", "DL"],
-    "DMC": ["DMC", "MC", "DC"],
-    "MC":  ["MC", "DMC", "AMC"],
-    "AMC": ["AMC", "MC", "AMR", "AML", "ST"],
-    "AMR": ["AMR", "AML", "AMC", "ST", "DR"],
-    "AML": ["AML", "AMR", "AMC", "ST", "DL"],
-    "ST":  ["ST", "AMC", "AMR", "AML"]
+    "GK": ["GK"], "DR": ["DR", "DC", "DMC", "AMR"], "DL": ["DL", "DC", "DMC", "AML"],
+    "DC": ["DC", "DMC", "DR", "DL"], "DMC": ["DMC", "MC", "DC"], "MC": ["MC", "DMC", "AMC"],
+    "AMC": ["AMC", "MC", "AMR", "AML", "ST"], "AMR": ["AMR", "AML", "AMC", "ST", "DR"],
+    "AML": ["AML", "AMR", "AMC", "ST", "DL"], "ST": ["ST", "AMC", "AMR", "AML"]
 };
 
-// Mevkii Garantili En İyi 11 Seçici Motor
 function getBestLineup(squad, formationName = "4-2-3-1") {
     const slots = FORMATIONS[formationName] || FORMATIONS["4-2-3-1"];
-    const available = squad.filter(p => p.injuryWeeks === 0 && p.fitness >= 55);
-    const pool = available.length >= 11 ? [...available] : [...squad];
-
+    const available = (squad || []).filter(p => p.injuryWeeks === 0 && p.fitness >= 55);
+    const pool = available.length >= 11 ? [...available] : [...(squad || [])];
     const startingXI = [];
     const usedIds = new Set();
 
@@ -194,25 +163,16 @@ function getBestLineup(squad, formationName = "4-2-3-1") {
             const fbIndex = fallbacks.indexOf(player.pos);
             const posPenalty = fbIndex === 0 ? 0 : (fbIndex > 0 ? fbIndex * 7 : 25);
             const score = player.ovr - posPenalty + (player.morale - 70) * 0.1;
-
-            if (score > bestScore) {
-                bestScore = score;
-                bestCandidate = player;
-            }
+            if (score > bestScore) { bestScore = score; bestCandidate = player; }
         });
 
         if (bestCandidate) {
             usedIds.add(bestCandidate.id);
-            startingXI.push({
-                slotIndex: index,
-                assignedPos: slotPos,
-                player: bestCandidate,
-                isOutOfPosition: bestCandidate.pos !== slotPos
-            });
+            startingXI.push({ slotIndex: index, assignedPos: slotPos, player: bestCandidate, isOutOfPosition: bestCandidate.pos !== slotPos });
         }
     });
 
-    const bench = squad.filter(p => !usedIds.has(p.id)).slice(0, 7);
+    const bench = (squad || []).filter(p => !usedIds.has(p.id)).slice(0, 7);
     const avgStrength = startingXI.length > 0
         ? Math.round(startingXI.reduce((acc, s) => acc + (s.isOutOfPosition ? s.player.ovr - 5 : s.player.ovr), 0) / startingXI.length)
         : 60;
@@ -220,11 +180,9 @@ function getBestLineup(squad, formationName = "4-2-3-1") {
     return { startingXI, bench, avgStrength, formation: formationName };
 }
 
-// Transfer Pazarı ve Serbest Oyuncu Havuzu Üretici
 function generateTransferMarket() {
     const market = [];
     const positions = ["GK", "DR", "DL", "DC", "DMC", "MC", "AMC", "AMR", "AML", "ST"];
-
     for (let i = 1; i <= 30; i++) {
         const pos = positions[i % positions.length];
         const tier = i <= 8 ? 1 : (i <= 20 ? 2 : 3);
@@ -237,7 +195,6 @@ function generateTransferMarket() {
     return market;
 }
 
-// Yeni Oda İçin Tüm Lig Verisini Hazırlayan Ana Fonksiyon
 function createInitialLeagueData() {
     const clubs = {};
     const shuffledCoaches = [...COACH_POOL].sort(() => Math.random() - 0.5);
@@ -260,7 +217,8 @@ function createInitialLeagueData() {
             teamStrength: lineupInfo.avgStrength,
             boardConfidence: 75,
             fanHappiness: 75,
-            facilities: { stadium: 2, training: 2, youth: 2 },
+            facilities: { stadium: 2, training: 2, youth: 2, store: 1 },
+            ticketPolicy: "normal",
             stats: { played: 0, won: 0, drawn: 0, lost: 0, gf: 0, ga: 0, points: 0 }
         };
     });
@@ -271,8 +229,6 @@ function createInitialLeagueData() {
         clubs: clubs,
         transferMarket: generateTransferMarket(),
         freeCoaches: shuffledCoaches.slice(12),
-        news: [
-            { week: 1, type: "SYSTEM", text: "Yeni sezon başlıyor! Başkanlar kapalı kutu kulüplerini seçiyor." }
-        ]
+        news: [{ week: 1, type: "SYSTEM", text: "Yeni sezon başlıyor! Başkanlar kapalı kutu kulüplerini seçiyor." }]
     };
 }
