@@ -1,4 +1,3 @@
-const $ = id => document.getElementById(id);
 window.setSubTab = t => {
   subTab = t;
   ['A','RES','U19','LOAN'].forEach(x => { if ($('sub'+x)) $('sub'+x).className = (x === t) ? 'btn r-btn' : 'btn r-btn b-sec'; });
