@@ -1,449 +1,365 @@
 // ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - UI.JS (PARÇA 1 / 3)
+// KULÜP BAŞKANI 2D SİMÜLASYON - UI.JS (PARÇA 1 / 4)
 // ============================================================================
 
 const UI = {
-    activeTab: "tab-squad",
     currentNegotiation: null,
     matchEngine: null,
+    matchSpeed: 1,
 
     init() {
-        // Firebase & GameEngine Başlatma (index.html içindeki firebaseConfig varsa kullanır)
-        if (typeof firebase !== "undefined" && firebase.apps.length > 0) {
-            GameEngine.init(firebase.database());
-        }
-
-        this.matchEngine = new Match2DEngine("match-canvas");
-        this.bindCoreEvents();
+        this.matchEngine = new Match2DEngine("pitchCanvas");
+        this.bindEvents();
+        GameEngine.init();
     },
 
-    bindCoreEvents() {
-        // Oda Kurma Butonu
-        const btnCreate = document.getElementById("btn-create-room");
-        if (btnCreate) {
-            btnCreate.onclick = async () => {
-                const nameInput = document.getElementById("president-name");
-                const name = nameInput ? nameInput.value.trim() : "Başkan";
+    bindEvents() {
+        const loginBtn = document.getElementById("loginBtn");
+        if (loginBtn) {
+            loginBtn.onclick = async () => {
+                const rVal = document.getElementById("rIn").value;
+                const uVal = document.getElementById("uIn").value;
+                const pVal = document.getElementById("pIn").value;
+                const errBox = document.getElementById("errBox");
+                errBox.textContent = "Bağlanıyor...";
+                loginBtn.disabled = true;
+
                 try {
-                    const code = await GameEngine.createRoom(name);
-                    this.showScreen("game-screen");
-                    this.notify(`Oda kuruldu! Arkadaşlarınla paylaşacağın Oda Kodu: ${code}`);
-                } catch (err) {
-                    alert("Oda kurulamadı: " + err.message);
+                    const data = await GameEngine.loginOrRegister(rVal, uVal, pVal);
+                    errBox.textContent = "";
+                    this.renderAll(data, GameEngine.playerUid, GameEngine.selectedClubId);
+                } catch (e) {
+                    errBox.textContent = e.message;
+                } finally {
+                    loginBtn.disabled = false;
                 }
             };
         }
 
-        // Odaya Katılma Butonu
-        const btnJoin = document.getElementById("btn-join-room");
-        if (btnJoin) {
-            btnJoin.onclick = async () => {
-                const name = document.getElementById("president-name")?.value.trim() || "Başkan";
-                const code = document.getElementById("room-code-input")?.value.trim();
-                if (!code) return alert("Lütfen 6 haneli oda kodunu girin!");
-                try {
-                    await GameEngine.joinRoom(code, name);
-                    this.showScreen("game-screen");
-                } catch (err) {
-                    alert(err.message);
-                }
-            };
-        }
-
-        // 6 Sekme Navigasyonu
-        document.querySelectorAll("[data-tab]").forEach(btn => {
-            btn.onclick = () => {
-                const target = btn.getAttribute("data-tab");
-                this.switchTab(target);
+        document.querySelectorAll(".tab").forEach(tab => {
+            tab.onclick = () => {
+                const target = tab.getAttribute("data-t");
+                document.querySelectorAll(".tab").forEach(t => t.classList.remove("act"));
+                tab.classList.add("act");
+                ["Home", "Office", "Squad", "Transfer", "League", "Cup"].forEach(name => {
+                    const el = document.getElementById("t" + name);
+                    if (el) el.classList.toggle("hid", name !== target);
+                });
             };
         });
     },
 
-    showScreen(screenId) {
-        document.querySelectorAll(".app-screen").forEach(el => el.classList.add("hidden"));
-        const target = document.getElementById(screenId);
-        if (target) target.classList.remove("hidden");
-    },
-
-    switchTab(tabId) {
-        this.activeTab = tabId;
-        document.querySelectorAll("[data-tab]").forEach(b => {
-            b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
-        });
-        document.querySelectorAll(".tab-panel").forEach(p => {
-            p.classList.toggle("hidden", p.id !== tabId);
-        });
-    },
-
-    notify(msg) {
-        const box = document.getElementById("toast-box") || document.getElementById("news-ticker");
-        if (box) box.textContent = msg;
-    },
-
-    // Firebase Her Güncellendiğinde Tüm Ekranları Çizen Ana Render Fonksiyonu
     renderAll(league, myUid, myClubId) {
-        const headerRoom = document.getElementById("display-room-code");
-        const headerWeek = document.getElementById("display-week");
-        if (headerRoom) headerRoom.textContent = `Oda: ${GameEngine.roomCode}`;
-        if (headerWeek) headerWeek.textContent = `Hafta ${league.week} / ${GAME_CONFIG.totalWeeks}`;
+        document.getElementById("loginBox").classList.add("hid");
 
-        // Kullanıcı henüz kulüp seçmediyse Kapalı Kutu Seçim Ekranını Göster
-        const mysteryOverlay = document.getElementById("mystery-club-modal");
         if (!myClubId) {
-            if (mysteryOverlay) mysteryOverlay.classList.remove("hidden");
+            document.getElementById("pickBox").classList.remove("hid");
+            document.getElementById("gameBox").classList.add("hid");
+            document.getElementById("bTabs").classList.add("hid");
             this.renderMysteryBoxes(league);
             return;
-        } else if (mysteryOverlay) {
-            mysteryOverlay.classList.add("hidden");
         }
 
+        document.getElementById("pickBox").classList.add("hid");
+        document.getElementById("gameBox").classList.remove("hid");
+        document.getElementById("bTabs").classList.remove("hid");
+
         const myClub = league.clubs[myClubId];
-        this.renderTopBar(myClub);
+        this.renderHeaderAndHome(myClub, league);
+        this.renderOfficeTab(myClub);
         this.renderSquadTab(myClub);
-        this.renderTacticsAndCoachTab(myClub, league);
-        this.renderTransferAndBosmanTab(myClub, league);
-        this.renderFixtureAndTableTab(league, myClubId);
-        this.renderFinanceAndNewsTab(myClub, league);
-    },
-
-    renderTopBar(club) {
-        const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-        setTxt("club-name-display", `${club.name} (${club.short})`);
-        setTxt("club-budget-display", `${(club.budget / 1000000).toFixed(2)}M €`);
-        setTxt("club-strength-display", `Güç: ${club.teamStrength}`);
-        setTxt("fan-happiness-display", `Taraftar: %${club.fanHappiness}`);
-        setTxt("board-confidence-display", `Yönetim: %${club.boardConfidence}`);
-    },
-
-    renderMysteryBoxes(league) {
-        const container = document.getElementById("mystery-boxes-grid");
-        if (!container) return;
-        container.innerHTML = "";
-
-        Object.values(league.clubs).forEach((club, idx) => {
-            const isTaken = Boolean(club.ownerUid);
-            const card = document.createElement("div");
-            card.className = `mystery-box-card ${isTaken ? "taken" : "available"}`;
-            card.innerHTML = `
-                <div class="box-title">${isTaken ? club.name : `📦 KAPALI KUTU #${idx + 1}`}</div>
-                <div class="box-sub">${isTaken ? `Başkan: ${club.ownerName}` : "Bütçe, Kadro ve Lig Gücü Gizli!"}</div>
-                <button ${isTaken ? "disabled" : ""} class="btn-pick-box">
-                    ${isTaken ? "Dolu" : "Kutuyu Aç & Başla"}
-                </button>
-            `;
-            if (!isTaken) {
-                card.querySelector("button").onclick = async () => {
-                    try {
-                        await GameEngine.claimMysteryClub(club.id);
-                    } catch (e) {
-                        alert(e.message);
-                    }
-                };
-            }
-            container.appendChild(card);
-        });
+        this.renderTransferTab(myClub, league);
+        this.renderLeagueTab(league, myClubId);
     }
 };
 // ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - UI.JS (PARÇA 2 / 3)
+// KULÜP BAŞKANI 2D SİMÜLASYON - UI.JS (PARÇA 2 / 4)
 // ============================================================================
 
-UI.renderSquadTab = function(club) {
-    const tbody = document.getElementById("squad-table-body");
-    if (!tbody) return;
-    tbody.innerHTML = "";
+UI.renderMysteryBoxes = function(league) {
+    const grid = document.getElementById("teamGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
 
+    Object.values(league.clubs).forEach((club, idx) => {
+        const isTaken = Boolean(club.ownerUid);
+        const div = document.createElement("div");
+        div.className = `team-card ${isTaken ? "taken" : ""}`;
+        div.innerHTML = `
+            <div style="font-size:24px">${isTaken ? "🏟️" : "🎁"}</div>
+            <div style="font-weight:800;margin-top:4px">${isTaken ? club.name : `Kapalı Kutu #${idx + 1}`}</div>
+            <div style="font-size:11px;color:var(--mut);margin-top:2px">${isTaken ? `Başkan: ${club.ownerName}` : "Bütçe & Güç Gizli"}</div>
+        `;
+        if (!isTaken) {
+            div.onclick = async () => {
+                try { await GameEngine.claimMysteryClub(club.id); }
+                catch (e) { alert(e.message); }
+            };
+        }
+        grid.appendChild(div);
+    });
+};
+
+UI.renderHeaderAndHome = function(club, league) {
+    document.getElementById("dRoom").textContent = GameEngine.roomCode;
+    document.getElementById("dWeek").textContent = `HAFTA ${league.week}/${GAME_CONFIG.totalWeeks}`;
+    document.getElementById("dStars").textContent = "⭐".repeat(Math.max(1, 4 - club.tier));
+    document.getElementById("dClub").textContent = club.name;
+    document.getElementById("dPres").textContent = `Başkan: ${club.ownerName} • Hoca: ${club.coach.name}`;
+
+    const wages = club.squad.reduce((s, p) => s + p.wage, 0) + club.coach.wage;
+    const storeInc = ((club.facilities && club.facilities.store) || 1) * 180000;
+    const netCash = storeInc - wages;
+    const cashEl = document.getElementById("dCash");
+    cashEl.textContent = `${netCash >= 0 ? "+" : ""}${(netCash / 1000000).toFixed(2)} M€`;
+    cashEl.style.color = netCash >= 0 ? "var(--grn)" : "var(--red)";
+
+    document.getElementById("sBud").textContent = `${(club.budget / 1000000).toFixed(1)}M€`;
+    document.getElementById("sPow").textContent = club.teamStrength;
+    document.getElementById("sMor").textContent = `%${club.fanHappiness}`;
+    document.getElementById("sCong").textContent = `%${club.boardConfidence}`;
+
+    const weekMatches = (league.fixture && league.fixture[league.week]) || [];
+    const myMatch = weekMatches.find(m => m.homeId === club.id || m.awayId === club.id);
+    const nextBox = document.getElementById("nextMatchBox");
+
+    if (myMatch) {
+        const oppId = myMatch.homeId === club.id ? myMatch.awayId : myMatch.homeId;
+        const opp = league.clubs[oppId];
+        const venue = myMatch.homeId === club.id ? "İç Saha 🏟️" : "Deplasman ✈️";
+        nextBox.innerHTML = `
+            <h3>⚽ ${league.week}. Hafta Maçı (${venue})</h3>
+            <div style="font-size:15px;font-weight:800;margin:6px 0">${club.name} vs ${opp.name}</div>
+            <div style="font-size:11.5px;color:var(--mut)">Rakip Gücü: <b>${opp.teamStrength}</b> • Dizilişin: <b>${club.formation}</b></div>
+            <button class="btn" id="btnQuickPlay2D">🔴 Maça Çık (2D Canlı Yayın)</button>
+        `;
+        document.getElementById("btnQuickPlay2D").onclick = () => this.launchLive2DMatch(league, club.id);
+    } else {
+        nextBox.innerHTML = `<h3>🏆 Sezon Tamamlandı</h3><p style="font-size:12px;color:var(--mut)">Tüm 22 hafta oynandı.</p>`;
+    }
+
+    document.getElementById("homeSummaryBox").innerHTML = `
+        <h3>📊 Kulüp Finans & Kadro Durumu</h3>
+        <div class="row"><span>Borç Yükü</span><b>${(club.debt / 1000000).toFixed(2)} M€</b></div>
+        <div class="row"><span>Kadro Sayısı</span><b>${club.squad.length} Oyuncu</b></div>
+        <div class="row"><span>Stadyum Kapasitesi</span><b>${club.stadiumCap.toLocaleString()}</b></div>
+    `;
+
+    document.getElementById("pressBox").innerHTML = `
+        <h3>📰 Son Gelişmeler</h3>
+        ${(league.news || []).slice(0, 5).map(n => `<div class="log"><b>[H${n.week}]</b> ${n.text}</div>`).join("")}
+    `;
+};
+// ============================================================================
+// KULÜP BAŞKANI 2D SİMÜLASYON - UI.JS (PARÇA 3 / 4)
+// ============================================================================
+
+UI.renderOfficeTab = function(club) {
+    document.getElementById("ffpBox").innerHTML = `
+        <h3>⚖️ FFP & Mali Denetim</h3>
+        <div class="row"><span>Kasa Bakiyesi</span><b style="color:var(--grn)">${club.budget.toLocaleString()} €</b></div>
+        <div class="row"><span>Toplam Borç</span><b style="color:var(--red)">${club.debt.toLocaleString()} €</b></div>
+    `;
+    document.getElementById("stdNameTxt").textContent = `Kapasite: ${club.stadiumCap.toLocaleString()}`;
+    document.getElementById("sStoreLv").textContent = `Sv.${(club.facilities && club.facilities.store) || 1}`;
+
+    const btnSim = document.getElementById("bSim");
+    const btnRdy = document.getElementById("bRdy");
+    if (btnRdy) {
+        btnRdy.onclick = () => {
+            btnRdy.classList.add("hid");
+            btnSim.classList.remove("hid");
+        };
+    }
+    if (btnSim) {
+        btnSim.onclick = () => this.launchLive2DMatch(GameEngine.leagueData, club.id);
+    }
+};
+
+UI.renderSquadTab = function(club) {
+    const pitchBox = document.getElementById("pitchBox");
     const lineup = getBestLineup(club.squad, club.formation);
     const startingIds = new Set(lineup.startingXI.map(s => s.player.id));
 
-    const sortedSquad = [...club.squad].sort((a, b) => b.ovr - a.ovr);
-
-    sortedSquad.forEach(p => {
-        const isStarter = startingIds.has(p.id);
-        const badges = [];
-        if (isStarter) badges.push(`<span class="badge starter">İLK 11</span>`);
-        if (p.isLegend) badges.push(`<span class="badge legend">👑 EFSANE</span>`);
-        if (p.isWonderkid) badges.push(`<span class="badge wonderkid">🌟 GENÇ YETENEK</span>`);
-        if (p.isChronic) badges.push(`<span class="badge chronic">⚠️ KRONİK</span>`);
-        if (p.isBosmanEligible) badges.push(`<span class="badge bosman">📜 BOSMAN</span>`);
-        if (p.injuryWeeks > 0) badges.push(`<span class="badge injured">🏥 ${p.injuryWeeks} Hf.</span>`);
-
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-            <td><strong>${p.pos}</strong></td>
-            <td>${p.name} ${badges.join(" ")}</td>
-            <td>${p.age}</td>
-            <td><strong>${p.ovr}</strong> / <small>${p.pot}</small></td>
-            <td>%${p.fitness} / %${p.morale}</td>
-            <td>${p.wage.toLocaleString()} € <br><small>(${p.contractWeeks} hf.)</small></td>
-            <td>
-                <button class="btn-sm btn-renew" data-id="${p.id}">Sözleşme</button>
-                <button class="btn-sm btn-sell" data-id="${p.id}">Sat (${Math.round((p.marketValue * 0.85) / 1000)}K €)</button>
-            </td>
-        `;
-
-        tr.querySelector(".btn-renew").onclick = () => this.openNegotiationModal(p, club, "RENEW");
-        tr.querySelector(".btn-sell").onclick = async () => {
-            if (!confirm(`${p.name} oyuncusunu satmak istediğinize emin misiniz?`)) return;
-            try {
-                const crisis = await GameEngine.sellPlayer(p.id);
-                if (crisis) alert(`${crisis.title}\n\n${crisis.message}`);
-            } catch (e) {
-                alert(e.message);
-            }
-        };
-
-        tbody.appendChild(tr);
-    });
-};
-
-UI.renderTacticsAndCoachTab = function(club, league) {
-    // Mevcut Teknik Direktör Kartı
-    const coachBox = document.getElementById("current-coach-card");
-    if (coachBox && club.coach) {
-        coachBox.innerHTML = `
-            <h3>👔 ${club.coach.name} (${club.coach.trait})</h3>
-            <p>Tarz: <strong>${club.coach.style}</strong> | Tercih Diziliş: <strong>${club.coach.formation}</strong></p>
-            <p>Reyting: <strong>${club.coach.rating}</strong> | Haftalık Maaş: <strong>${club.coach.wage.toLocaleString()} €</strong></p>
-        `;
-    }
-
-    // Diziliş Seçici
-    const formSelect = document.getElementById("formation-select");
-    if (formSelect) {
-        formSelect.innerHTML = Object.keys(FORMATIONS).map(f =>
-            `<option value="${f}" ${f === club.formation ? "selected" : ""}>${f}</option>`
-        ).join("");
-        formSelect.onchange = async (e) => {
-            await GameEngine.changeFormation(e.target.value);
-        };
-    }
-
-    // Mevkii Garantili İlk 11 Önizleme Listesi
-    const xiList = document.getElementById("starting-xi-preview");
-    if (xiList) {
-        const lineup = getBestLineup(club.squad, club.formation);
-        xiList.innerHTML = lineup.startingXI.map(s => `
-            <div class="xi-slot">
-                <span><strong>${s.assignedPos}</strong></span>
-                <span>${s.player.name} (${s.player.ovr})</span>
-                ${s.isOutOfPosition ? `<small style="color:#f59e0b;">(Yan Mevki: ${s.player.pos})</small>` : ""}
+    if (pitchBox) {
+        pitchBox.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+                <h3 style="margin:0">📋 Diziliş & İlk 11</h3>
+                <select id="selForm" style="width:auto;margin:0;padding:6px;font-size:12px">
+                    ${Object.keys(FORMATIONS).map(f => `<option value="${f}" ${f === club.formation ? "selected" : ""}>${f}</option>`).join("")}
+                </select>
             </div>
-        `).join("");
+            <div class="g2">${lineup.startingXI.map(s => `
+                <div class="cbox" style="margin:0;padding:7px;font-size:11px">
+                    <span class="bdg bg-b">${s.assignedPos}</span> <b>${s.player.name}</b> (${s.player.ovr})
+                </div>`).join("")}
+            </div>
+        `;
+        document.getElementById("selForm").onchange = (e) => GameEngine.changeFormation(e.target.value);
     }
 
-    // Serbest Teknik Direktörler Listesi
-    const freeCoachList = document.getElementById("free-coaches-list");
-    if (freeCoachList) {
-        freeCoachList.innerHTML = (league.freeCoaches || []).map(c => `
-            <div class="coach-market-item">
+    const listEl = document.getElementById("squadList");
+    if (!listEl) return;
+    const sorted = [...club.squad].sort((a, b) => b.ovr - a.ovr);
+
+    listEl.innerHTML = sorted.map(p => {
+        const isXI = startingIds.has(p.id);
+        let tags = isXI ? `<span class="bdg bg-g">İLK 11</span> ` : "";
+        if (p.isLegend) tags += `<span class="bdg bg-w">👑 EFSANE</span> `;
+        if (p.isWonderkid) tags += `<span class="bdg bg-p">🌟 GENÇ</span> `;
+        if (p.isChronic) tags += `<span class="bdg bg-r">⚠️ KRONİK</span> `;
+        if (p.isBosmanEligible) tags += `<span class="bdg bg-w">📜 BOSMAN</span> `;
+        if (p.injuryWeeks > 0) tags += `<span class="bdg bg-r">🏥 ${p.injuryWeeks}h</span> `;
+
+        return `
+            <div class="row">
                 <div>
-                    <strong>${c.name}</strong> (${c.rating} GEN) - ${c.style} (${c.formation})
-                    <br><small>Özellik: ${c.trait} | Maaş: ${c.wage.toLocaleString()} €/hf</small>
+                    <span class="bdg">${p.pos}</span> <b>${p.name}</b> (${p.age}y) ${tags}
+                    <div style="font-size:11px;color:var(--mut)">Güç: <b>${p.ovr}</b>/${p.pot} • Maaş: ${p.wage.toLocaleString()}€ (${p.contractWeeks} hf)</div>
                 </div>
-                <button class="btn-hire-coach" data-id="${c.id}">Anlaş</button>
+                <div style="display:flex;gap:4px">
+                    <button class="btn r-btn b-blu" onclick="UI.openNego('${p.id}','RENEW')">Sözleşme</button>
+                    <button class="btn r-btn b-red" onclick="UI.handleSell('${p.id}')">Sat</button>
+                </div>
             </div>
-        `).join("");
-
-        freeCoachList.querySelectorAll(".btn-hire-coach").forEach(btn => {
-            btn.onclick = async () => {
-                const cId = btn.getAttribute("data-id");
-                if (!confirm("Mevcut hocaya 6 haftalık tazminat ödenerek yeni hoca getirilecek. Onaylıyor musunuz?")) return;
-                try {
-                    await GameEngine.hireNewCoach(cId);
-                } catch (e) {
-                    alert(e.message);
-                }
-            };
-        });
-    }
-};
-// ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - UI.JS (PARÇA 3 / 3)
-// ============================================================================
-
-UI.renderTransferAndBosmanTab = function(club, league) {
-    const marketBody = document.getElementById("transfer-market-body");
-    if (!marketBody) return;
-    marketBody.innerHTML = "";
-
-    // Transfer pazarındaki oyuncular + diğer kulüplerde Bosman statüsüne düşen oyuncular
-    const bosmanTargets = [];
-    Object.values(league.clubs).forEach(other => {
-        if (other.id !== club.id) {
-            (other.squad || []).forEach(p => {
-                if (p.isBosmanEligible) {
-                    bosmanTargets.push({ ...p, status: `Bosman (${other.short})` });
-                }
-            });
-        }
-    });
-
-    const combinedList = [...bosmanTargets, ...(league.transferMarket || [])];
-
-    combinedList.forEach(p => {
-        const isBosman = p.isBosmanEligible;
-        const feeText = (p.status === "Serbest" || isBosman) ? "Bedelsiz" : `${(p.marketValue / 1000000).toFixed(2)}M €`;
-        const tr = document.createElement("tr");
-        tr.innerHTML = `
-            <td><strong>${p.pos}</strong></td>
-            <td>${p.name} ${p.isWonderkid ? "🌟" : ""} ${p.isChronic ? "⚠️" : ""}</td>
-            <td>${p.age}</td>
-            <td><strong>${p.ovr}</strong> / <small>${p.pot}</small></td>
-            <td>${feeText} <br><small>(${p.status})</small></td>
-            <td><button class="btn-negotiate">Masaya Otur</button></td>
         `;
-        tr.querySelector(".btn-negotiate").onclick = () => {
-            const mode = isBosman ? "BOSMAN" : "TRANSFER";
-            this.openNegotiationModal(p, club, mode);
-        };
-        marketBody.appendChild(tr);
-    });
+    }).join("");
 };
+// ============================================================================
+// KULÜP BAŞKANI 2D SİMÜLASYON - UI.JS (PARÇA 4 / 4)
+// ============================================================================
 
-// Menajer Pazarlık Modalını Aç
-UI.openNegotiationModal = function(player, club, mode) {
-    const modal = document.getElementById("negotiation-modal");
-    if (!modal) return;
-
-    this.currentNegotiation = createNegotiationSession(player, club, mode);
-    const neg = this.currentNegotiation;
-
-    document.getElementById("neg-player-title").textContent = `${player.name} (${player.pos} - ${player.ovr} GEN)`;
-    document.getElementById("neg-transfer-fee").textContent = `Bonservis: ${neg.transferFee.toLocaleString()} €`;
-    document.getElementById("neg-agent-msg").textContent = neg.agentComment;
-    document.getElementById("neg-wage-input").value = neg.demandedWage;
-    document.getElementById("neg-bonus-input").value = neg.demandedBonus;
-    document.getElementById("neg-weeks-input").value = 44;
-
-    modal.classList.remove("hidden");
-
-    document.getElementById("btn-submit-offer").onclick = async () => {
-        const w = parseInt(document.getElementById("neg-wage-input").value, 10) || 0;
-        const b = parseInt(document.getElementById("neg-bonus-input").value, 10) || 0;
-        const wks = parseInt(document.getElementById("neg-weeks-input").value, 10) || 44;
-
-        const res = evaluateAgentOffer(neg, w, b, wks, club);
-        document.getElementById("neg-agent-msg").textContent = res.message;
-
-        if (res.accepted) {
-            finalizeNegotiationDeal(GameEngine.leagueData, neg, w, wks, b);
-            await GameEngine.roomRef.set(GameEngine.leagueData);
-            setTimeout(() => modal.classList.add("hidden"), 1100);
-        } else if (res.broken) {
-            setTimeout(() => modal.classList.add("hidden"), 1400);
-        }
-    };
-
-    const closeBtn = document.getElementById("btn-close-neg");
-    if (closeBtn) closeBtn.onclick = () => modal.classList.add("hidden");
-};
-
-UI.renderFixtureAndTableTab = function(league, myClubId) {
-    // Puan Durumu Sıralaması
-    const standingsBody = document.getElementById("standings-table-body");
-    if (standingsBody) {
-        const sorted = Object.values(league.clubs).sort((a, b) => {
-            if (b.stats.points !== a.stats.points) return b.stats.points - a.stats.points;
-            return (b.stats.gf - b.stats.ga) - (a.stats.gf - a.stats.ga);
+UI.renderTransferTab = function(club, league) {
+    const wldBox = document.getElementById("trWldBox");
+    if (wldBox) {
+        const bosman = [];
+        Object.values(league.clubs).forEach(c => {
+            if (c.id !== club.id) (c.squad || []).forEach(p => {
+                if (p.isBosmanEligible) bosman.push({ ...p, status: `Bosman (${c.short})` });
+            });
         });
-
-        standingsBody.innerHTML = sorted.map((c, idx) => `
-            <tr class="${c.id === myClubId ? "my-club-row" : ""}">
-                <td>${idx + 1}</td>
-                <td><strong>${c.name}</strong> <small>(${c.ownerName})</small></td>
-                <td>${c.stats.played}</td>
-                <td>${c.stats.won}</td>
-                <td>${c.stats.drawn}</td>
-                <td>${c.stats.lost}</td>
-                <td>${c.stats.gf - c.stats.ga}</td>
-                <td><strong>${c.stats.points}</strong></td>
-            </tr>
-        `).join("");
-    }
-
-    // Haftanın Fikstürü & Canlı Maç Başlatma Butonu
-    const fixtureList = document.getElementById("week-fixture-list");
-    const btnPlayMatch = document.getElementById("btn-play-week-match");
-    const weekMatches = (league.fixture && league.fixture[league.week]) || [];
-
-    if (fixtureList) {
-        fixtureList.innerHTML = weekMatches.map(m => {
-            const h = league.clubs[m.homeId];
-            const a = league.clubs[m.awayId];
-            const scoreStr = m.played ? `${m.homeScore} - ${m.awayScore}` : "vs";
-            return `<div class="fixture-row">${h.name} <strong>${scoreStr}</strong> ${a.name}</div>`;
+        const allMkt = [...bosman, ...(league.transferMarket || [])];
+        wldBox.innerHTML = allMkt.map(p => {
+            const fee = (p.status === "Serbest" || p.isBosmanEligible) ? "Bedelsiz" : `${(p.marketValue / 1000000).toFixed(2)}M€`;
+            const mode = p.isBosmanEligible ? "BOSMAN" : "TRANSFER";
+            return `
+                <div class="row">
+                    <div><span class="bdg">${p.pos}</span> <b>${p.name}</b> (${p.age}y) • <b>${p.ovr}</b>/${p.pot}
+                    <div style="font-size:11px;color:var(--mut)">${fee} • ${p.status}</div></div>
+                    <button class="btn r-btn" onclick="UI.openNego('${p.id}','${mode}')">Pazarlık</button>
+                </div>`;
         }).join("");
     }
 
-    if (btnPlayMatch) {
-        if (league.phase === "SEASON_END") {
-            btnPlayMatch.textContent = "🏆 Sezon Tamamlandı";
-            btnPlayMatch.disabled = true;
-        } else {
-            btnPlayMatch.disabled = false;
-            btnPlayMatch.textContent = `⚽ ${league.week}. Hafta Maçını Canlı Oyna (2D)`;
-            btnPlayMatch.onclick = () => this.launchLive2DMatch(league, myClubId);
-        }
+    const curC = document.getElementById("curC");
+    if (curC && club.coach) {
+        curC.innerHTML = `<div class="cbox"><b>${club.coach.name}</b> (${club.coach.rating} GEN) • ${club.coach.style} (${club.coach.formation})<div style="font-size:11px;color:var(--mut)">Maaş: ${club.coach.wage.toLocaleString()}€/hf • ${club.coach.trait}</div></div>`;
+    }
+
+    const cList = document.getElementById("cList");
+    if (cList) {
+        cList.innerHTML = (league.freeCoaches || []).map(c => `
+            <div class="row"><div><b>${c.name}</b> (${c.rating}) • ${c.formation}<div style="font-size:11px;color:var(--mut)">${c.style} • ${c.wage.toLocaleString()}€/hf</div></div>
+            <button class="btn r-btn b-wrn" onclick="UI.handleHireCoach('${c.id}')">Anlaş</button></div>`).join("");
     }
 };
 
-UI.launchLive2DMatch = function(league, myClubId) {
-    const weekMatches = league.fixture[league.week] || [];
-    const myMatch = weekMatches.find(m => m.homeId === myClubId || m.awayId === myClubId);
-
-    if (!myMatch) {
-        GameEngine.completeWeekAndAdvance(null);
-        return;
+UI.renderLeagueTab = function(league, myClubId) {
+    const stBody = document.getElementById("stBody");
+    if (stBody) {
+        const sorted = Object.values(league.clubs).sort((a, b) => (b.stats.points - a.stats.points) || ((b.stats.gf - b.stats.ga) - (a.stats.gf - a.stats.ga)));
+        stBody.innerHTML = sorted.map((c, i) => `
+            <tr style="${c.id === myClubId ? "background:rgba(16,185,129,.15)" : ""}">
+                <td>${i + 1}</td><td><b>${c.short}</b> <small>(${c.ownerName})</small></td>
+                <td>${c.stats.played}</td><td>${c.stats.won}</td><td>${c.stats.drawn}</td><td>${c.stats.lost}</td>
+                <td>${c.stats.gf - c.stats.ga}</td><td><b>${c.stats.points}</b></td>
+            </tr>`).join("");
     }
 
-    const modal = document.getElementById("match-modal");
-    const logBox = document.getElementById("match-live-log");
-    const scoreBoard = document.getElementById("match-scoreboard");
-    if (modal) modal.classList.remove("hidden");
-    if (logBox) logBox.innerHTML = "";
-
-    const homeClub = league.clubs[myMatch.homeId];
-    const awayClub = league.clubs[myMatch.awayId];
-
-    this.matchEngine.initMatch(homeClub, awayClub, async (result) => {
-        if (logBox) {
-            logBox.innerHTML += `<div class="match-end-msg">🏁 MAÇ SONA ERDİ: ${homeClub.name} ${result.homeScore} - ${result.awayScore} ${awayClub.name}</div>`;
-        }
-        setTimeout(async () => {
-            if (modal) modal.classList.add("hidden");
-            await GameEngine.completeWeekAndAdvance(result);
-        }, 1800);
-    });
-
-    this.matchEngine.startLoop(120, (min, hScore, aScore, ev) => {
-        if (scoreBoard) {
-            scoreBoard.textContent = `${homeClub.short} ${hScore} - ${aScore} ${awayClub.short} (${min}')`;
-        }
-        if (ev && logBox) {
-            logBox.innerHTML = `<div>${ev.text}</div>` + logBox.innerHTML;
-        }
-    });
-};
-
-UI.renderFinanceAndNewsTab = function(club, league) {
-    const finBox = document.getElementById("finance-summary");
-    if (finBox) {
-        const weeklyWages = club.squad.reduce((s, p) => s + p.wage, 0) + (club.coach ? club.coach.wage : 0);
-        finBox.innerHTML = `
-            <p><strong>Mevcut Kasa:</strong> ${club.budget.toLocaleString()} €</p>
-            <p><strong>Kulüp Borcu:</strong> ${club.debt.toLocaleString()} €</p>
-            <p><strong>Haftalık Maaş Gideri:</strong> ${weeklyWages.toLocaleString()} €</p>
-            <p><strong>Stadyum Kapasitesi:</strong> ${club.stadiumCap.toLocaleString()} Kişi</p>
-        `;
-    }
-
-    const newsFeed = document.getElementById("news-feed-list");
-    if (newsFeed) {
-        newsFeed.innerHTML = (league.news || []).map(n =>
-            `<div class="news-item"><strong>[Hafta ${n.week}]</strong> ${n.text}</div>`
+    const fixBox = document.getElementById("leagueFixBox");
+    if (fixBox) {
+        const wMatches = (league.fixture && league.fixture[league.week]) || [];
+        fixBox.innerHTML = `<h4>${league.week}. Hafta Fikstürü</h4>` + wMatches.map(m =>
+            `<div class="row"><span>${league.clubs[m.homeId].name}</span><b>${m.played ? `${m.homeScore}-${m.awayScore}` : "vs"}</b><span>${league.clubs[m.awayId].name}</span></div>`
         ).join("");
     }
+
+    const nBox = document.getElementById("nBox");
+    if (nBox) nBox.innerHTML = (league.news || []).slice(0, 15).map(n => `<div class="log"><b>[H${n.week}]</b> ${n.text}</div>`).join("");
 };
+
+UI.openNego = function(playerId, mode) {
+    const league = GameEngine.leagueData;
+    const club = league.clubs[GameEngine.selectedClubId];
+    let player = club.squad.find(p => p.id === playerId) || (league.transferMarket || []).find(p => p.id === playerId);
+    if (!player) Object.values(league.clubs).forEach(c => { const f = (c.squad || []).find(p => p.id === playerId); if (f) player = f; });
+    if (!player) return;
+
+    const neg = createNegotiationSession(player, club, mode);
+    const modal = document.getElementById("negoModal");
+    const box = document.getElementById("negoContent");
+    modal.classList.remove("hid");
+
+    box.innerHTML = `
+        <h3>🤝 Menajer Pazarlık Masası</h3>
+        <div class="cbox"><b>${player.name}</b> (${player.pos} • ${player.ovr} GEN)<div style="font-size:12px;color:var(--wrn)">Bonservis: ${neg.transferFee.toLocaleString()} €</div></div>
+        <p id="negMsg" style="font-size:12px;color:var(--blu)">${neg.agentComment}</p>
+        <label style="font-size:11px">Haftalık Maaş (€)</label><input id="inWage" type="number" value="${neg.demandedWage}">
+        <label style="font-size:11px">İmza Parası (€)</label><input id="inBonus" type="number" value="${neg.demandedBonus}">
+        <label style="font-size:11px">Sözleşme Süresi (Hafta)</label><input id="inWks" type="number" value="44">
+        <button class="btn" id="btnSendOffer">Teklifi Sun</button>
+        <button class="btn b-sec" onclick="document.getElementById('negoModal').classList.add('hid')">Masadan Kalk</button>
+    `;
+
+    document.getElementById("btnSendOffer").onclick = async () => {
+        const w = parseInt(document.getElementById("inWage").value, 10) || 0;
+        const b = parseInt(document.getElementById("inBonus").value, 10) || 0;
+        const wks = parseInt(document.getElementById("inWks").value, 10) || 44;
+        const res = evaluateAgentOffer(neg, w, b, wks, club);
+        document.getElementById("negMsg").textContent = res.message;
+        if (res.accepted) {
+            finalizeNegotiationDeal(league, neg, w, wks, b);
+            await GameEngine.saveRoom(league);
+            UI.renderAll(league, GameEngine.playerUid, GameEngine.selectedClubId);
+            setTimeout(() => modal.classList.add("hid"), 900);
+        } else if (res.broken) setTimeout(() => modal.classList.add("hid"), 1200);
+    };
+};
+
+UI.handleSell = async (id) => { if (confirm("Oyuncuyu satmak istiyor musunuz?")) try { const c = await GameEngine.sellPlayer(id); if (c) alert(`${c.title}\n${c.message}`); } catch (e) { alert(e.message); } };
+UI.handleHireCoach = async (id) => { if (confirm("Mevcut hocaya tazminat ödenip yeni hoca alınacak. Onaylıyor musunuz?")) try { await GameEngine.hireNewCoach(id); } catch (e) { alert(e.message); } };
+
+UI.launchLive2DMatch = function(league, myClubId) {
+    const myMatch = ((league.fixture && league.fixture[league.week]) || []).find(m => m.homeId === myClubId || m.awayId === myClubId);
+    if (!myMatch) return GameEngine.completeWeekAndAdvance(null);
+
+    const modal = document.getElementById("matchModal");
+    const logBox = document.getElementById("mEventsLog");
+    const board = document.getElementById("mScoreBoard");
+    const clock = document.getElementById("mClock");
+    modal.classList.remove("hid");
+    logBox.innerHTML = "";
+
+    const hClub = league.clubs[myMatch.homeId];
+    const aClub = league.clubs[myMatch.awayId];
+
+    this.matchEngine.initMatch(hClub, aClub, async (res) => {
+        logBox.innerHTML = `<div><b>🏁 MAÇ BİTTİ: ${hClub.name} ${res.homeScore} - ${res.awayScore} ${aClub.name}</b></div>` + logBox.innerHTML;
+        setTimeout(async () => { modal.classList.add("hid"); await GameEngine.completeWeekAndAdvance(res); }, 1500);
+    });
+
+    this.matchEngine.startLoop(120, (min, hs, as, ev) => {
+        clock.textContent = `${min}'`;
+        board.textContent = `${hClub.short} ${hs} - ${as} ${aClub.short}`;
+        if (ev) logBox.innerHTML = `<div class="log">${ev.text}</div>` + logBox.innerHTML;
+    });
+};
+
+window.logout = () => GameEngine.logout();
+window.setMatchSpeed = (s) => { if (UI.matchEngine && UI.matchEngine.isRunning) { UI.matchEngine.stopLoop(); UI.matchEngine.startLoop(s === 3 ? 40 : 120, (m, h, a, e) => { document.getElementById("mClock").textContent = `${m}'`; document.getElementById("mScoreBoard").textContent = `${UI.matchEngine.homeClub.short} ${h} - ${a} ${UI.matchEngine.awayClub.short}`; if (e) document.getElementById("mEventsLog").innerHTML = `<div class="log">${e.text}</div>` + document.getElementById("mEventsLog").innerHTML; }); } };
+window.skipMatch2D = () => { if (UI.matchEngine && UI.matchEngine.isRunning) { UI.matchEngine.stopLoop(); UI.matchEngine.startLoop(5, (m, h, a) => { document.getElementById("mClock").textContent = `${m}'`; }); } };
+window.setSubTab = (s) => ["A", "RES", "U19", "LOAN"].forEach(k => document.getElementById("sub" + k)?.classList.toggle("b-sec", k !== s));
+window.setTrTab = (s) => { const m = { wld: "Wld", clb: "Clb", cch: "Cch", stf: "Stf" }; Object.keys(m).forEach(k => { document.getElementById("tr" + m[k])?.classList.toggle("b-sec", k !== s); document.getElementById("tr" + m[k] + "Box")?.classList.toggle("hid", k !== s); }); };
+window.setLeagueTab = (s) => { const m = { tab: "Tab", fix: "Fix", stats: "Stats" }; Object.keys(m).forEach(k => { document.getElementById("lSub" + m[k])?.classList.toggle("b-sec", k !== s); document.getElementById("league" + m[k] + "Box")?.classList.toggle("hid", k !== s); }); };
 
 window.addEventListener("DOMContentLoaded", () => UI.init());
