@@ -1,247 +1,139 @@
-// ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - EVENTS.JS (PARÇA 1 / 2)
-// ============================================================================
-
-// Haftalık Dinamik Olaylar, Sakatlıklar, Bosman ve Kulüp Efsanesi Krizleri
-function processWeeklyClubEvents(club, currentWeek) {
-    const logs = [];
-    const alerts = [];
-
-    club.squad.forEach(player => {
-        // 1. Sakatlık İyileşmesi & Kondisyon Toparlanması
-        if (player.injuryWeeks > 0) {
-            player.injuryWeeks -= 1;
-            if (player.injuryWeeks === 0) {
-                player.fitness = 75;
-                logs.push(`🏥 ${player.name} sakatlığını tamamen atlattı ve takımla çalışmalara başladı.`);
-            }
-        } else {
-            player.fitness = Math.min(100, player.fitness + 8);
-        }
-
-        // 2. Kronik Sakatlık Riski (Antrenman Nüksetmesi)
-        if (player.injuryWeeks === 0 && player.isChronic && Math.random() < 0.08) {
-            const weeksOut = 2 + Math.floor(Math.random() * 4);
-            player.injuryWeeks = weeksOut;
-            player.fitness = 45;
-            logs.push(`⚠️ KRONİK SAKATLIK: ${player.name} antrenmanda eski sakatlığını nüksettirdi (${weeksOut} hafta yok).`);
-            alerts.push({ type: "INJURY", title: "Kronik Sakatlık Krizi!", text: `${player.name} ${weeksOut} hafta sahalardan uzak kalacak.` });
-        }
-
-        // 3. Sözleşme Süresi Azalması & Bosman Kuralı Uyarısı
-        if (player.contractWeeks > 0) {
-            player.contractWeeks -= 1;
-            if (player.contractWeeks === 6) {
-                player.isBosmanEligible = true;
-                logs.push(`📜 BOSMAN UYARISI: ${player.name} sözleşmesinde son 6 haftaya girdi! Başka kulüplerle bedelsiz anlaşabilir.`);
-                alerts.push({ type: "BOSMAN", title: "Bosman Tehlikesi!", text: `${player.name} ile sözleşme yenilemezseniz bedelsiz ayrılabilir.` });
-            } else if (player.contractWeeks === 0) {
-                player.status = "Serbest";
-                logs.push(`🚪 SÖZLEŞME BİTTİ: ${player.name} sözleşmesi sona erdiği için kulüpten ayrıldı!`);
-            }
-        }
-
-        // 4. Soyunma Odası & Hırs Krizleri (Düşük Moral / Yüksek Tartışma Eğilimi)
-        if (player.morale < 45 && player.traits.controversy > 70 && Math.random() < 0.15) {
-            club.fanHappiness = Math.max(0, club.fanHappiness - 4);
-            logs.push(`🔥 SOYUNMA ODASI KRİZİ: Mutsuz olan ${player.name}, teknik direktör ${club.coach.name} ile tartıştı!`);
-        }
-    });
-
-    // Sözleşmesi bitenleri kadrodan çıkar
-    club.squad = club.squad.filter(p => p.contractWeeks > 0);
-
-    // 5. Rastgele Haftalık Başkanlık Olayı (Sponsor, Taraftar, Altyapı veya Mali Ceza)
-    const randomEvent = triggerRandomBoardEvent(club, currentWeek);
-    if (randomEvent) {
-        logs.push(randomEvent.log);
-        alerts.push(randomEvent.alert);
+const DILEMMAS = [
+  {
+    id:"d1", title:"🍾 Gece Kulübü Skandalı!",
+    canTrigger: (t) => (t.squad||[]).some(p=>p.pers==="Hovarda"),
+    getDesc: (t) => {
+      const hov = (t.squad||[]).find(p=>p.pers==="Hovarda") || t.squad[0];
+      return `Hovarda yıldızınız <b>${hov ? hov.name : 'Golcünüz'}</b> sabaha karşı gece kulübü çıkışında kameralara yakalandı! Teknik direktör kadro dışı bırakılmasını istiyor.`;
+    },
+    yesText:"Hocayı Dinle (+2 M€ Ceza, -10 Moral)", noText:"Oyuncuyu Koru (-12 Hoca Güveni, +4 Moral)",
+    applyYes: (t) => { t.budget = +(t.budget+2).toFixed(1); t.morale = Math.max(15, t.morale-10); t.trust = Math.min(100, (t.trust??75)+8); return `${t.name} başkanı disiplini seçti ve gece kuşu yıldızına ağır para cezası kesti.`; },
+    applyNo: (t) => { t.trust = Math.max(10, (t.trust??75)-12); t.morale = Math.min(100, t.morale+4); return `${t.name} başkanı yıldız oyuncusuna sahip çıktı; teknik direktör küplere bindi!`; }
+  },
+  {
+    id:"d2", title:"📝 Sözleşme Yenileme Baskısı!",
+    canTrigger: (t) => (t.squad||[]).some(p => p.tier === "A" && (p.contract ?? 2) <= 1),
+    getDesc: (t) => {
+      const exp = (t.squad||[]).find(p => p.tier === "A" && (p.contract ?? 2) <= 1);
+      return `Sözleşmesi son yılına giren <b>${exp ? exp.name : 'Yıldızınız'}</b> menajerini ofise gönderdi: 'Zamlı 3 yıllık kontrat imzalamazsak sezon sonu bedelsiz giderim!'`;
+    },
+    yesText:"3 Yıl Uzat (-3.5 M€ İmza, +6 Moral)", noText:"Masadan Kalk (-8 Moral)",
+    applyYes: (t) => {
+      t.budget = +(t.budget-3.5).toFixed(1);
+      t.morale = Math.min(100, t.morale+6);
+      const exp = (t.squad||[]).find(p => p.tier === "A" && (p.contract ?? 2) <= 1);
+      if(exp) { exp.contract = 3; exp.wage = +(exp.wage*1.25).toFixed(2); }
+      return `${t.name} yıldızıyla 3 yıllık yeni sözleşme imzaladı!`;
+    },
+    applyNo: (t) => { t.morale = Math.max(15, t.morale-8); return `${t.name} sözleşme görüşmesinde rest çekti; oyuncu ayrılığı kafasına koydu.`; }
+  },
+  {
+    id:"d3", title:"🐪 Çöl Liginden Çılgın Teklif!",
+    canTrigger: (t) => (t.squad||[]).filter(p=>p.tier==="A").length > 12,
+    getDesc: (t) => {
+      const star = [...(t.squad||[])].filter(p=>p.tier==="A").sort((a,b)=>b.ovr-a.ovr)[0];
+      const offer = star ? +(star.val * 1.7).toFixed(1) : 15;
+      return `Petrol zengini bir kulüp yıldızınız <b>${star ? star.name : 'Golcünüz'}</b> için piyasa değerinin çok üstünde <b>${offer} M€</b> teklif etti!`;
+    },
+    yesText:"Teklifi Kabul Et (Kasayı Doldur, -6 Moral)", noText:"Reddet (+7 Moral)",
+    applyYes: (t) => {
+      const idx = (t.squad||[]).findIndex(p=>p.tier==="A");
+      if(idx > -1) {
+        const st = t.squad[idx];
+        const offer = +(st.val * 1.7).toFixed(1);
+        t.budget = +(t.budget + offer).toFixed(1);
+        t.squad.splice(idx, 1);
+        t.morale = Math.max(15, t.morale-6);
+        return `${t.name}, ${st.name} transferinden kasasına tam ${offer} M€ koydu!`;
+      }
+      return `${t.name} transferi tamamladı.`;
+    },
+    applyNo: (t) => { t.morale = Math.min(100, t.morale+7); return `${t.name} astronomik teklifi elinin tersiyle itti; tribünler mest oldu!`; }
+  },
+  {
+    id:"d4", title:"🧾 Vergi Müfettişleri Baskını!",
+    canTrigger: () => true,
+    getDesc: () => "Maliye müfettişleri geçmiş dönem transfer sözleşmelerinde usulsüzlük tespit etti. Ya uzlaşma ödeyeceksin ya da itiraz edip puan silme riskine gireceksin.",
+    yesText:"Uzlaş & Öde (-4.5 M€)", noText:"İtiraz Et (%50 Ceza Yok / %50 -3 Puan)",
+    applyYes: (t) => { t.budget = +(t.budget-4.5).toFixed(1); return `${t.name} vergi cezasını ödeyip dosyayı kapattı.`; },
+    applyNo: (t) => {
+      if(Math.random() < 0.5) return `${t.name} hukuk ekibi itirazı kazandı; tek kuruş ödenmedi!`;
+      t.pts = Math.max(0, t.pts - 3);
+      return `🚨 MAHKEME ŞOKU: ${t.name} itirazı kaybetti ve federasyon -3 Puan sildi!`;
     }
+  }
+];
+DILEMMAS.push(
+  {
+    id:"d5", title:"🗣️ Hoca Transfer Baskısı Yapıyor!",
+    canTrigger: () => true,
+    getDesc: (t) => {
+      const c = COACHES.find(x=>x.id===t.coachId) || COACHES[0];
+      return `Teknik direktör <b>${c.name}</b> rapor sundu: 'Başkan, scout ekibinin önerdiği özel oyuncuyu hemen almazsak zirve yarışından koparız!'`;
+    },
+    yesText:"Hocanın İstediği Yıldızı Al (-9 M€)", noText:"Bütçe Yok De (-10 Hoca Güveni)",
+    applyYes: (t) => {
+      t.budget = +(t.budget-9).toFixed(1);
+      t.trust = Math.min(100, (t.trust??75)+12);
+      const usedLn = new Set((t.squad||[]).map(x=>x.name.split(" ")[1]));
+      const np = genPlayer("A", 81, 85, 24, 28, data?.week||1, usedLn);
+      np.pers = "Profesyonel";
+      t.squad.push(np);
+      return `${t.name} hocasının isteğini kırmadı ve ${np.name} (${np.pos} • ${np.ovr}) ile sözleşme imzaladı!`;
+    },
+    applyNo: (t) => { t.trust = Math.max(10, (t.trust??75)-10); return `${t.name} yönetimi hocanın transfer talebini reddetti.`; }
+  },
+  {
+    id:"d6", title:"🕴️ Menajer Ağı Şantajı!",
+    canTrigger: () => true,
+    getDesc: () => "Ünlü bir menajer grubu kulübe komisyon teklif etti: 'Bize 3 M€ danışmanlık ücreti vermezseniz elimizdeki genç yetenekleri sözleşme yenilememeye kışkırtırız!'",
+    yesText:"Komisyonu Öde (-3 M€, -6 Kongre Oyu)", noText:"Reddet (+6 Kongre Oyu, -8 Moral)",
+    applyYes: (t) => { t.budget = +(t.budget-3).toFixed(1); t.congress = Math.max(10, (t.congress??80)-6); return `${t.name} menajer ağına boyun eğdi; kongre üyeleri tepkili.`; },
+    applyNo: (t) => { t.congress = Math.min(100, (t.congress??80)+6); t.morale = Math.max(15, t.morale-8); return `${t.name} başkanı menajer şantajını reddetti; soyunma odasında huzursuzluk var.`; }
+  },
+  {
+    id:"d7", title:"📣 Ultra Taraftar Grubu Tesis Önünde!",
+    canTrigger: (t) => t.morale < 65,
+    getDesc: () => "Tribün liderleri tesis önünde toplandı: 'Bilet fiyatlarını indirip deplasman otobüsü desteği vermezseniz tribünleri boşaltacağız!'",
+    yesText:"Talebi Kabul Et (-1.5 M€, +12 Moral)", noText:"Taviz Verme (-10 Moral)",
+    applyYes: (t) => { t.budget = +(t.budget-1.5).toFixed(1); t.ticket = "low"; t.morale = Math.min(100, t.morale+12); return `${t.name} taraftarlarla barıştı; stat yeniden dolacak!`; },
+    applyNo: (t) => { t.morale = Math.max(10, t.morale-10); return `${t.name} yönetimi tribün liderlerini geri çevirdi; boykot başlıyor!`; }
+  }
+);
 
-    return { logs, alerts };
+function pickRandomDilemma(t) {
+  const valid = DILEMMAS.filter(d => !d.canTrigger || d.canTrigger(t));
+  if (!valid.length) return null;
+  return valid[Math.floor(Math.random() * valid.length)].id;
 }
 
-// Kulüp Efsanesi Satış / Ayrılık Kriz Kontrolü
-function checkLegendDepartureCrisis(club, player) {
-    if (!player.isLegend) return null;
+const SPONSORS = [
+  { id:"sp_safe", name:"🛡️ Yerel Banka (Güvenli)", advance:6, targetRank:12, penalty:0, desc:"Peşin 6 M€ verir. Lig sıralaması şartı yoktur." },
+  { id:"sp_top4", name:"🚀 Global Havayolu (Hedefli)", advance:15, targetRank:4, penalty:18, desc:"Peşin 15 M€ verir! Şart: 10. haftada İlk 4'te olmak (Olmazsa 18 M€ ceza)." },
+  { id:"sp_champ", name:"👑 Dev Holding (Şampiyonluk)", advance:24, targetRank:1, penalty:28, desc:"Peşin 24 M€ verir! Şart: 10. haftada Lider olmak (Olmazsa 28 M€ ceza)." }
+];
 
-    const fanDrop = 18;
-    const boardDrop = 12;
-    club.fanHappiness = Math.max(0, club.fanHappiness - fanDrop);
-    club.boardConfidence = Math.max(0, club.boardConfidence - boardDrop);
+const STADIUM_SPONSORS = [
+  { id:"st_enerji", suffix:"Enerji Arena", advance:14, desc:"2 sezon boyunca stadyum ismini taşır (+14 M€ peşin)." },
+  { id:"st_tech", suffix:"Tech Park", advance:18, desc:"2 sezon boyunca stadyum ismini taşır (+18 M€ peşin, -4 Kongre Oyu)." }
+];
 
-    return {
-        title: "💔 KULÜP EFSANESİ AYRILIYOR!",
-        message: `Taraftarın sevgilisi ${player.name} takımdan gönderildi! Tribünler tesislerin önünde protesto başlattı (Taraftar Mutluluğu -${fanDrop}, Yönetim Güveni -${boardDrop}).`
-    };
-}
+const PRESS_OPTS = [
+  { id:"calm", label:"🕊️ Sakin & Profesyonel", desc:"+2 Hoca Güveni, risk yok." },
+  { id:"ref", label:"🔥 Hakemlere & TFF'ye Gözdağı", desc:"+5 Taraftar Morali, ama %35 ihtimalle -1.5 M€ PFDK cezası!" },
+  { id:"hype", label:"📣 Derbi & Şampiyonluk Sözü", desc:"Kazanırsan +8 Moral & +4 Kongre, kaybedersen -8 Moral & -6 Kongre!" }
+];
 
-// Rastgele Yönetim & Basın Olayları Havuzu
-function triggerRandomBoardEvent(club, week) {
-    if (Math.random() > 0.35) return null;
-
-    const pool = [
-        {
-            log: `💰 YEREL SPONSOR DESTEĞİ: Şehrin önde gelen iş insanları kulübe 750.000 € prim bağışladı.`,
-            alert: { type: "FINANCE", title: "Yeni Sponsor Desteği", text: "Kasanıza 750.000 € ek gelir girişi sağlandı." },
-            apply: (c) => { c.budget += 750000; }
-        },
-        {
-            log: `🏟️ TRİBÜN COŞKUSU: Taraftar dernekleri koreografi hazırladı, kombine satışları arttı (+450.000 €).`,
-            alert: { type: "FANS", title: "Tribün Desteği", text: "Taraftar mutluluğu arttı ve 450.000 € gelir elde edildi." },
-            apply: (c) => { c.budget += 450000; c.fanHappiness = Math.min(100, c.fanHappiness + 5); }
-        },
-        {
-            log: `⚖️ FEDERASYON CEZASI: Kötü tezahürat nedeniyle kulübe 300.000 € para cezası kesildi.`,
-            alert: { type: "PENALTY", title: "Disiplin Kurulu Cezası", text: "Kulüp kasasından 300.000 € ceza kesildi." },
-            apply: (c) => { c.budget = Math.max(0, c.budget - 300000); }
-        },
-        {
-            log: `🌟 ALTYAPI PARLAMASI: Genç takımdan A takıma göz kırpan bir yetenek antrenmanda göz doldurdu!`,
-            alert: { type: "YOUTH", title: "Altyapı Raporu", text: "Yönetim altyapı çalışmalarından memnun (+4 Güven)." },
-            apply: (c) => { c.boardConfidence = Math.min(100, c.boardConfidence + 4); }
-        }
-    ];
-
-    const picked = pool[Math.floor(Math.random() * pool.length)];
-    picked.apply(club);
-    return picked;
-}
-
-// ============================================================================
-// KULÜP BAŞKANI 2D SİMÜLASYON - EVENTS.JS (PARÇA 2 / 2)
-// ============================================================================
-
-// Menajer Pazarlık Oturumu Başlatıcı (Transfer, Serbest veya Sözleşme Yenileme)
-function createNegotiationSession(player, club, mode = "TRANSFER") {
-    const isBosman = (player.isBosmanEligible && mode === "BOSMAN");
-    const transferFee = (mode === "TRANSFER" && player.status !== "Serbest" && !isBosman) ? player.marketValue : 0;
-
-    // Menajer Talebi: Hırs ve tartışma eğilimi yüksekse maaş beklentisi artar
-    const greedMultiplier = 1 + ((player.traits.ambition + player.traits.controversy) / 500);
-    const demandedWage = Math.round((player.wage * greedMultiplier) / 500) * 500;
-    const demandedBonus = Math.round((demandedWage * (isBosman ? 8 : 4)) / 1000) * 1000;
-
-    return {
-        player: player,
-        clubId: club.id,
-        mode: mode, // "TRANSFER", "BOSMAN", "RENEW"
-        transferFee: transferFee,
-        demandedWage: demandedWage,
-        demandedBonus: demandedBonus,
-        patience: 3, // 3 tur pazarlık hakkı
-        status: "ACTIVE",
-        agentComment: getInitialAgentComment(player, mode)
-    };
-}
-
-function getInitialAgentComment(player, mode) {
-    if (mode === "RENEW") {
-        return player.isLegend
-            ? `"${player.name} bu kulübün evladı. Değerini bilen bir teklifle masaya oturalım."`
-            : `"Oyuncumun performansı ortada Başkan. Yeni sözleşmede şartların iyileşmesini bekliyoruz."`;
-    }
-    if (mode === "BOSMAN") {
-        return `"Sözleşmemiz bitmek üzere, bonservis bedeli yok. Bu avantajı imza parasına yansıtmanızı bekliyoruz."`;
-    }
-    return `"${player.name} projenize sıcak bakıyor ancak masada başka teklifler de var. Şartlarımızı sunuyoruz."`;
-}
-
-// Menajer Teklif Değerlendirme Motoru
-function evaluateAgentOffer(session, offeredWage, offeredBonus, offeredWeeks, club) {
-    const totalCostNow = session.transferFee + offeredBonus;
-
-    if (club.budget < totalCostNow) {
-        return {
-            accepted: false,
-            broken: false,
-            message: "❌ Kulüp kasasında bu bonservis ve imza parasını karşılayacak yeterli bütçe yok!"
-        };
-    }
-
-    // Oyuncunun kulübe ve teklife bakış puanı (Sadakat ve kulüp itibarı etkili)
-    const wageRatio = offeredWage / session.demandedWage;
-    const bonusRatio = session.demandedBonus > 0 ? (offeredBonus / session.demandedBonus) : 1.0;
-    const loyaltyBoost = session.mode === "RENEW" ? (session.player.traits.loyalty / 800) : 0;
-    const repBoost = (club.rep - 70) / 400;
-
-    const satisfactionScore = (wageRatio * 0.65) + (bonusRatio * 0.35) + loyaltyBoost + repBoost;
-
-    if (satisfactionScore >= 0.96) {
-        session.status = "ACCEPTED";
-        return {
-            accepted: true,
-            broken: false,
-            message: `🤝 ANLAŞMA TAMAM! Menajer ve ${session.player.name} teklifinizi kabul etti!`
-        };
-    }
-
-    session.patience -= 1;
-
-    if (session.patience <= 0 || satisfactionScore < 0.65) {
-        session.status = "BROKEN";
-        return {
-            accepted: false,
-            broken: true,
-            message: `💢 MASA DAĞILDI! Menajer teklifi hakaret saydı ve görüşmeyi sonlandırdı.`
-        };
-    }
-
-    // Karşı teklif üret (Talebi bir miktar esnetir)
-    session.demandedWage = Math.round(((session.demandedWage + offeredWage) / 2) / 500) * 500;
-    session.demandedBonus = Math.round(((session.demandedBonus + offeredBonus) / 2) / 1000) * 1000;
-
-    return {
-        accepted: false,
-        broken: false,
-        message: `🤔 Menajer düşünüyor (Kalan Sabır: ${session.patience}): "Rakamlar biraz düşük kaldı. Haftalık ${session.demandedWage.toLocaleString()} € ve ${session.demandedBonus.toLocaleString()} € imza parasına el sıkışalım."`
-    };
-}
-
-// Anlaşma Sonrası Transfer / Bosman / Yenileme İşlemini Uygula
-function finalizeNegotiationDeal(leagueData, session, offeredWage, offeredWeeks, offeredBonus) {
-    const club = leagueData.clubs[session.clubId];
-    const p = session.player;
-
-    club.budget -= (session.transferFee + offeredBonus);
-    p.wage = offeredWage;
-    p.contractWeeks = offeredWeeks;
-    p.isBosmanEligible = false;
-    p.morale = Math.min(100, p.morale + 12);
-
-    if (session.mode === "RENEW") {
-        const idx = club.squad.findIndex(item => item.id === p.id);
-        if (idx !== -1) club.squad[idx] = p;
-        leagueData.news.unshift({
-            week: leagueData.week,
-            type: "CONTRACT",
-            text: `✍️ ${club.name}, ${p.name} ile ${offeredWeeks} haftalık yeni sözleşme imzaladı.`
-        });
-    } else {
-        // Transfer pazarından veya eski kulübünden düş
-        leagueData.transferMarket = leagueData.transferMarket.filter(item => item.id !== p.id);
-        Object.values(leagueData.clubs).forEach(otherClub => {
-            if (otherClub.id !== club.id) {
-                const hadPlayer = otherClub.squad.some(item => item.id === p.id);
-                if (hadPlayer) {
-                    otherClub.squad = otherClub.squad.filter(item => item.id !== p.id);
-                    otherClub.budget += session.transferFee;
-                }
-            }
-        });
-
-        p.clubId = club.id;
-        p.status = "Kadroda";
-        club.squad.push(p);
-
-        const tag = session.mode === "BOSMAN" ? "Bosman kuralıyla bedelsiz" : `${session.transferFee.toLocaleString()} € bonservisle`;
-        leagueData.news.unshift({
-            week: leagueData.week,
-            type: "TRANSFER",
-            text: `🚨 TRANSFER: ${club.name}, ${p.name} (${p.pos} - ${p.ovr} GEN) oyuncusunu ${tag} kadrosuna kattı!`
-        });
-    }
-
-    const updatedLineup = getBestLineup(club.squad, club.formation);
-    club.teamStrength = updatedLineup.avgStrength;
+function buildIntelReport(t) {
+  const c = COACHES.find(x=>x.id===t.coachId) || COACHES[0];
+  const sq = t.squad || [];
+  const haters = sq.filter(p => getCoachRel(c, p).score < 0);
+  const injured = sq.filter(p => (p.injury||0) > 0);
+  const expiring = sq.filter(p => p.tier === "A" && (p.contract??2) <= 1);
+  const lines = [];
+  if (haters.length) lines.push(`⚠️ <b>Hoca Krizi:</b> ${c.name}, ${haters.map(x=>x.name).slice(0,2).join(", ")} ile hiç anlaşamıyor.`);
+  else lines.push(`✅ <b>Soyunma Odası:</b> ${c.name} ile kadro arasında ciddi bir kriz yok.`);
+  if (injured.length) lines.push(`🏥 <b>Revir Raporu:</b> ${injured.map(x=>`${x.name} (${x.injury} hf)`).join(", ")} sakat.`);
+  if (expiring.length) lines.push(`⏳ <b>Sözleşme Uyarısı:</b> ${expiring.map(x=>x.name).slice(0,2).join(", ")} son yılına girdi!`);
+  return lines.join("<br>");
 }
