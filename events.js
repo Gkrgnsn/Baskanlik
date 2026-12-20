@@ -1,6 +1,7 @@
 const DILEMMAS = [
   {
     id:"d1", title:"🍾 Gece Kulübü Skandalı!",
+    canTrigger: (t) => (t.squad||[]).some(p=>p.pers==="Hovarda"),
     getDesc: (t) => {
       const hov = (t.squad||[]).find(p=>p.pers==="Hovarda") || t.squad[0];
       return `Hovarda yıldızınız <b>${hov ? hov.name : 'Golcünüz'}</b> sabaha karşı gece kulübü çıkışında kameralara yakalandı! Teknik direktör kadro dışı bırakılmasını istiyor.`;
@@ -11,15 +12,16 @@ const DILEMMAS = [
   },
   {
     id:"d2", title:"📝 Sözleşme Yenileme Baskısı!",
+    canTrigger: (t) => (t.squad||[]).some(p => p.tier === "A" && (p.contract ?? 2) <= 1),
     getDesc: (t) => {
-      const exp = (t.squad||[]).find(p=>(p.contract||2)<=1) || t.squad[0];
-      return `Sözleşmesi bitmek üzere olan <b>${exp ? exp.name : 'Yıldızınız'}</b> menajerini ofise gönderdi: 'Zamlı 3 yıllık kontrat imzalamazsak sezon sonu bedelsiz giderim!'`;
+      const exp = (t.squad||[]).find(p => p.tier === "A" && (p.contract ?? 2) <= 1);
+      return `Sözleşmesi son yılına giren <b>${exp ? exp.name : 'Yıldızınız'}</b> menajerini ofise gönderdi: 'Zamlı 3 yıllık kontrat imzalamazsak sezon sonu bedelsiz giderim!'`;
     },
     yesText:"3 Yıl Uzat (-3.5 M€ İmza, +6 Moral)", noText:"Masadan Kalk (-8 Moral)",
     applyYes: (t) => {
       t.budget = +(t.budget-3.5).toFixed(1);
       t.morale = Math.min(100, t.morale+6);
-      const exp = (t.squad||[]).find(p=>(p.contract||2)<=1) || t.squad[0];
+      const exp = (t.squad||[]).find(p => p.tier === "A" && (p.contract ?? 2) <= 1);
       if(exp) { exp.contract = 3; exp.wage = +(exp.wage*1.25).toFixed(2); }
       return `${t.name} yıldızıyla 3 yıllık yeni sözleşme imzaladı!`;
     },
@@ -27,6 +29,7 @@ const DILEMMAS = [
   },
   {
     id:"d3", title:"🐪 Çöl Liginden Çılgın Teklif!",
+    canTrigger: (t) => (t.squad||[]).filter(p=>p.tier==="A").length > 12,
     getDesc: (t) => {
       const star = [...(t.squad||[])].filter(p=>p.tier==="A").sort((a,b)=>b.ovr-a.ovr)[0];
       const offer = star ? +(star.val * 1.7).toFixed(1) : 15;
@@ -51,6 +54,7 @@ const DILEMMAS = [
 DILEMMAS.push(
   {
     id:"d4", title:"🧾 Vergi Müfettişleri Baskını!",
+    canTrigger: () => true,
     getDesc: () => "Maliye müfettişleri geçmiş dönem transfer sözleşmelerinde usulsüzlük tespit etti. Ya uzlaşma ödeyeceksin ya da itiraz edip puan silme riskine gireceksin.",
     yesText:"Uzlaş & Öde (-4.5 M€)", noText:"İtiraz Et (%50 Ceza Yok / %50 -3 Puan)",
     applyYes: (t) => { t.budget = +(t.budget-4.5).toFixed(1); return `${t.name} vergi cezasını ödeyip dosyayı kapattı.`; },
@@ -62,6 +66,7 @@ DILEMMAS.push(
   },
   {
     id:"d5", title:"🗣️ Hoca Transfer Baskısı Yapıyor!",
+    canTrigger: () => true,
     getDesc: (t) => {
       const c = COACHES.find(x=>x.id===t.coachId) || COACHES[0];
       return `Teknik direktör <b>${c.name}</b> rapor sundu: 'Başkan, scout ekibinin önerdiği özel oyuncuyu hemen almazsak zirve yarışından koparız!'`;
@@ -70,14 +75,21 @@ DILEMMAS.push(
     applyYes: (t) => {
       t.budget = +(t.budget-9).toFixed(1);
       t.trust = Math.min(100, (t.trust??75)+12);
-      const np = genPlayer("A", 80, 84, 24, 28, data?.week||1);
+      const usedLn = new Set((t.squad||[]).map(x=>x.name.split(" ")[1]));
+      const np = genPlayer("A", 81, 85, 24, 28, data?.week||1, usedLn);
       np.pers = "Profesyonel";
       t.squad.push(np);
-      return `${t.name} hocasının isteğini kırmadı ve ${np.name} (${np.ovr}) ile sözleşme imzaladı!`;
+      return `${t.name} hocasının isteğini kırmadı ve ${np.name} (${np.pos} • ${np.ovr}) ile sözleşme imzaladı!`;
     },
     applyNo: (t) => { t.trust = Math.max(10, (t.trust??75)-10); return `${t.name} yönetimi hocanın transfer talebini reddetti.`; }
   }
 );
+
+function pickRandomDilemma(t) {
+  const valid = DILEMMAS.filter(d => !d.canTrigger || d.canTrigger(t));
+  if (!valid.length) return null;
+  return valid[Math.floor(Math.random() * valid.length)].id;
+}
 
 const SPONSORS = [
   { id:"sp_safe", name:"🛡️ Yerel Banka (Güvenli)", advance:5, targetRank:12, penalty:0, desc:"Peşin 5 M€ verir. Lig sıralaması şartı yoktur." },
@@ -96,7 +108,7 @@ function buildIntelReport(t) {
   const sq = t.squad || [];
   const haters = sq.filter(p => getCoachRel(c, p).score < 0);
   const injured = sq.filter(p => (p.injury||0) > 0);
-  const expiring = sq.filter(p => p.tier === "A" && (p.contract||2) <= 1);
+  const expiring = sq.filter(p => p.tier === "A" && (p.contract??2) <= 1);
   const lines = [];
   if (haters.length) lines.push(`⚠️ <b>Hoca Krizi:</b> ${c.name}, ${haters.map(x=>x.name).slice(0,2).join(", ")} ile hiç anlaşamıyor.`);
   else lines.push(`✅ <b>Soyunma Odası:</b> ${c.name} ile kadro arasında ciddi bir kriz yok.`);
