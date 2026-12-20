@@ -3,50 +3,65 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kulüp Başkanı Simülasyonu</title>
+<title>Kulüp Başkanı 2D Simülasyon</title>
 <script>window.onerror = function(m, u, l) { console.log(m, u, l); };</script>
 <style>
-:root{--bg:#0b1120;--card:#1e293b;--dark:#0f172a;--line:#334155;--grn:#10b981;--blu:#38bdf8;--red:#ef4444;--wrn:#f59e0b;--pur:#a855f7;--txt:#f8fafc;--mut:#94a3b8}
-*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-body{margin:0;background:var(--bg);color:var(--txt);padding-bottom:78px}
+:root{--bg:#070d19;--card:rgba(30,41,59,.88);--dark:#0b1324;--line:rgba(148,163,184,.18);--grn:#10b981;--blu:#38bdf8;--red:#ef4444;--wrn:#f59e0b;--pur:#a855f7;--txt:#f8fafc;--mut:#94a3b8}
+*{box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:radial-gradient(circle at 50% -10%,#132a4a 0%,#070d19 60%);color:var(--txt);padding-bottom:82px;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;top:-120px;left:50%;transform:translateX(-50%);width:140%;height:260px;background:radial-gradient(ellipse,rgba(16,185,129,.12),transparent 70%);pointer-events:none;animation:stadiumGlow 6s ease-in-out infinite alternate;z-index:-1}
+@keyframes stadiumGlow{0%{opacity:.5;transform:translateX(-50%) scale(1)}100%{opacity:1;transform:translateX(-50%) scale(1.08)}}
+@keyframes slideUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulseGoal{0%{transform:scale(1)}40%{transform:scale(1.04);box-shadow:0 0 25px rgba(16,185,129,.5)}100%{transform:scale(1)}}
+@keyframes floatUp{0%{opacity:1;transform:translate(-50%,0) scale(.9)}100%{opacity:0;transform:translate(-50%,-55px) scale(1.15)}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
 .wrap{max-width:520px;margin:0 auto;padding:12px}
-.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid rgba(255,255,255,.06)}
-h2,h3{margin:0 0 8px 0}
-.btn{width:100%;padding:11px;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;background:var(--grn);color:#fff;margin-top:6px}
-.btn:disabled{background:var(--line);color:var(--mut);cursor:not-allowed}
-.b-sec{background:var(--line)}.b-wrn{background:var(--wrn);color:#000}.b-red{background:var(--red)}.b-blu{background:var(--blu);color:#000}
-input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:var(--dark);color:#fff;font-size:14px;margin-bottom:8px}
+.card{background:var(--card);backdrop-filter:blur(10px);border-radius:16px;padding:14px;margin-bottom:12px;border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.35);animation:slideUp .28s ease-out}
+h2,h3{margin:0 0 8px 0;letter-spacing:-.2px}
+.btn{width:100%;padding:11px;border:none;border-radius:11px;font-size:13px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,#10b981,#059669);color:#fff;margin-top:6px;box-shadow:0 4px 12px rgba(16,185,129,.25);transition:transform .15s,box-shadow .15s}
+.btn:active{transform:scale(0.96)}
+.btn:disabled{background:#1e293b;color:var(--mut);box-shadow:none;cursor:not-allowed}
+.b-sec{background:#334155;box-shadow:none}.b-wrn{background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;box-shadow:0 4px 12px rgba(245,158,11,.25)}.b-red{background:linear-gradient(135deg,#ef4444,#dc2626);box-shadow:0 4px 12px rgba(239,68,68,.25)}.b-blu{background:linear-gradient(135deg,#38bdf8,#0284c7);color:#000;box-shadow:0 4px 12px rgba(56,189,248,.25)}.b-pur{background:linear-gradient(135deg,#a855f7,#7e22ce);color:#fff}
+input,select{width:100%;padding:11px;border-radius:11px;border:1px solid var(--line);background:var(--dark);color:#fff;font-size:14px;margin-bottom:8px;outline:none;transition:border-color .2s}
+input:focus,select:focus{border-color:var(--grn)}
 .g4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
 .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
-.st{background:var(--dark);padding:8px 4px;border-radius:10px;text-align:center}
-.st-l{font-size:10px;color:var(--mut)}.st-v{font-size:14px;font-weight:800;margin-top:2px}
-.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);display:flex;border-top:1px solid var(--line);z-index:99}
-.tab{flex:1;padding:10px 1px;text-align:center;font-size:10px;font-weight:700;color:var(--mut);cursor:pointer}
-.tab.act{color:var(--grn);border-top:3px solid var(--grn)}
-table{width:100%;border-collapse:collapse;font-size:11.5px}
-th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
-.bdg{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;background:var(--line);display:inline-block}
+.st{background:var(--dark);padding:9px 3px;border-radius:12px;text-align:center;border:1px solid var(--line);transition:transform .2s}
+.st:hover{transform:translateY(-2px)}
+.st-l{font-size:9.5px;color:var(--mut)}.st-v{font-size:13px;font-weight:800;margin-top:2px}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(15,23,42,.95);backdrop-filter:blur(12px);display:flex;border-top:1px solid var(--line);z-index:99;padding-bottom:env(safe-area-inset-bottom)}
+.tab{flex:1;padding:10px 1px;text-align:center;font-size:9.5px;font-weight:700;color:var(--mut);cursor:pointer;transition:color .2s,transform .15s}
+.tab.act{color:var(--grn);border-top:3px solid var(--grn);transform:translateY(-1px)}
+table{width:100%;border-collapse:collapse;font-size:11px}
+th,td{padding:6px 3px;text-align:left;border-bottom:1px solid var(--line)}
+.bdg{padding:2px 6px;border-radius:6px;font-size:10px;font-weight:700;background:#1e293b;display:inline-block}
 .bg-g{background:rgba(16,185,129,.2);color:#34d399}.bg-b{background:rgba(56,189,248,.2);color:#38bdf8}.bg-w{background:rgba(245,158,11,.2);color:#fbbf24}.bg-r{background:rgba(239,68,68,.2);color:#f87171}.bg-p{background:rgba(168,85,247,.2);color:#c084fc}
+.gold-shimmer{background:linear-gradient(90deg,#f59e0b,#fef08a,#f59e0b);background-size:200% auto;color:#000;animation:shimmer 2.5s linear infinite}
 .row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:none}
-.r-btn{width:auto;padding:7px 9px;margin:0;font-size:11px}
-.cbox{background:var(--dark);border:1px solid var(--line);border-radius:11px;padding:11px;margin-bottom:8px}
-.team-card{background:var(--dark);border:1px solid var(--line);border-radius:12px;padding:11px;text-align:center;cursor:pointer}
+.r-btn{width:auto;padding:7px 8px;margin:0;font-size:10.5px}
+.cbox{background:var(--dark);border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:8px}
+.team-card{background:var(--dark);border:1px solid var(--line);border-radius:13px;padding:11px;text-align:center;cursor:pointer;transition:transform .2s,border-color .2s}
+.team-card:hover:not(.taken){transform:translateY(-3px);border-color:var(--grn)}
 .team-card.taken{opacity:0.45;cursor:not-allowed}
 .log{font-size:12px;padding:7px 0;border-bottom:1px solid var(--line);line-height:1.4}
 .hid{display:none!important}
-.bar{width:100%;height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:5px}
-.fill{height:100%;background:var(--grn)}
+.bar{width:100%;height:6px;background:#1e293b;border-radius:4px;overflow:hidden;margin-top:5px}
+.fill{height:100%;background:var(--grn);transition:width .4s ease}
+.modal{position:fixed;inset:0;background:rgba(5,10,20,.92);backdrop-filter:blur(8px);z-index:200;display:flex;align-items:center;justify-content:center;padding:12px;animation:slideUp .25s ease}
+.modal-in{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;box-shadow:0 15px 40px rgba(0,0,0,.6)}
+.goal-flash{animation:pulseGoal .6s ease}
+.floater{position:fixed;left:50%;top:42%;z-index:999;font-weight:900;font-size:18px;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.8);animation:floatUp 1.2s ease-out forwards}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div id="loginBox" class="card" style="text-align:center;padding:22px 14px">
-    <div style="font-size:38px">⚽🎩</div>
-    <h2>Kulüp Başkanı Simülasyonu</h2>
-    <p style="color:var(--mut);font-size:12.5px">Anasayfa özeti, gol/asist krallığı, basın toplantıları ve canlı transfer pazarlığı!</p>
-    <input id="rIn" placeholder="Oda Kodu (Örn: SUPERLIG1)" style="text-transform:uppercase">
+  <div id="loginBox" class="card" style="text-align:center;padding:24px 14px">
+    <div style="font-size:42px;filter:drop-shadow(0 4px 12px rgba(16,185,129,.4))">⚽🎩</div>
+    <h2>Kulüp Başkanı 2D Simülasyon</h2>
+    <p style="color:var(--mut);font-size:12.5px">FM tarzı 2D canlı maç yayını, menajer pazarlık masası, FFP ve gerçek kulüp yönetimi!</p>
+    <input id="rIn" placeholder="Oda Kodu (Örn: PROLIG1)" style="text-transform:uppercase">
     <input id="uIn" placeholder="Kullanıcı Adı (Örn: goker)">
     <input id="pIn" type="password" placeholder="Şifre">
     <button class="btn" id="loginBtn">Giriş Yap / Kayıt Ol</button>
@@ -58,13 +73,13 @@ th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
       <h3>🎁 Kulübünü Seç (Kapalı Kutu)</h3>
       <button onclick="logout()" style="background:none;border:none;color:var(--mut);font-size:11px">Çıkış</button>
     </div>
-    <p style="color:var(--mut);font-size:12px;margin-bottom:10px">Takımların <b>bütçesi, borcu ve kadro karakteri gizlidir!</b></p>
+    <p style="color:var(--mut);font-size:12px;margin-bottom:10px">Takımların <b>bütçesi, borcu ve prestiji gizlidir!</b></p>
     <div class="g2" id="teamGrid"></div>
   </div>
   <div id="gameBox" class="hid">
     <div class="card" style="padding:11px 13px">
       <div style="display:flex;justify-content:space-between;align-items:center">
-        <div><span class="bdg" id="dRoom">ODA</span> <span class="bdg bg-g" id="dWeek">HAFTA 1</span></div>
+        <div><span class="bdg" id="dRoom">ODA</span> <span class="bdg bg-g" id="dWeek">HAFTA 1</span> <span class="bdg gold-shimmer" id="dStars">⭐⭐⭐</span></div>
         <button onclick="logout()" style="background:none;border:none;color:var(--mut);font-size:11px">Çıkış</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:6px">
@@ -75,14 +90,15 @@ th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
 
     <div class="g4">
       <div class="st"><div class="st-l">Kasa</div><div class="st-v" id="sBud" style="color:var(--grn)">0</div></div>
-      <div class="st"><div class="st-l">Takım Gücü</div><div class="st-v" id="sPow" style="color:var(--blu)">60</div></div>
+      <div class="st"><div class="st-l">İlk 11 Gücü</div><div class="st-v" id="sPow" style="color:var(--blu)">60</div></div>
       <div class="st"><div class="st-l">Taraftar</div><div class="st-v" id="sMor" style="color:var(--wrn)">%70</div></div>
-      <div class="st"><div class="st-l">Stadyum</div><div class="st-v" id="sStd" style="color:var(--pur)">10B</div></div>
+      <div class="st"><div class="st-l">Kongre Oyu</div><div class="st-v" id="sCong" style="color:var(--pur)">%80</div></div>
     </div>
 
     <div id="tHome">
-      <div id="dilemmaBox" class="card hid" style="border:1.5px solid var(--wrn);background:rgba(245,158,11,.08)"></div>
-      <div id="offerInbox" class="card hid" style="border:1.5px solid var(--blu);background:rgba(56,189,248,.08)"></div>
+      <div id="dilemmaBox" class="card hid" style="border:1.5px solid var(--wrn);background:rgba(245,158,11,.1)"></div>
+      <div id="offerInbox" class="card hid" style="border:1.5px solid var(--blu);background:rgba(56,189,248,.1)"></div>
+      <div class="card" id="nextMatchBox"></div>
       <div class="card" id="homeSummaryBox"></div>
       <div class="card" id="pressBox"></div>
       <div class="card" id="intelBox"></div>
@@ -90,15 +106,18 @@ th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
     </div>
 
     <div id="tOffice" class="hid">
+      <div class="card" id="ffpBox"></div>
       <div class="card" id="sponsorBox"></div>
+      <div class="card" id="stadiumSponsorBox"></div>
       <div class="card" id="bankBox"></div>
       <div class="card">
-        <h3>🏢 Tesis, Stadyum & Bilet</h3>
-        <div class="row"><div><b>🏟️ Stadyum Büyüt (+5.000)</b><div style="font-size:11px;color:var(--mut)">Maç günü gelirini kalıcı artırır.</div></div><button class="btn r-btn" id="bStd">8 M€</button></div>
-        <div class="row"><div><b>🏋️ Altyapı & Tesis (+1 Tüm Kadro)</b><div style="font-size:11px;color:var(--mut)">Tüm oyuncuların gelişimini hızlandırır.</div></div><button class="btn r-btn" id="bFac">10 M€</button></div>
-        <div class="row"><div><b>🎟️ Bilet Politikası</b><div style="font-size:11px;color:var(--mut)">Ucuz bilet moral, pahalı bilet para getirir.</div></div>
+        <h3>🏢 Tesis, Stadyum & Ticaret</h3>
+        <div class="row"><div><b>🛍️ Kulüp Mağazası <span class="bdg bg-g" id="sStoreLv">Sv.1</span></b><div style="font-size:11px;color:var(--mut)">Haftalık forma/ürün geliri sağlar.</div></div><button class="btn r-btn" id="bStore">6 M€</button></div>
+        <div class="row"><div><b>🏟️ Stadyum Büyüt (+5.000)</b><div style="font-size:11px;color:var(--mut)" id="stdNameTxt">Kapasite: 15.000</div></div><button class="btn r-btn" id="bStd">8 M€</button></div>
+        <div class="row"><div><b>🏋️ Altyapı Akademisi (+1 Kadro)</b><div style="font-size:11px;color:var(--mut)">Tüm oyuncuların gelişimini ve U19 kalitesini artırır.</div></div><button class="btn r-btn" id="bFac">10 M€</button></div>
+        <div class="row"><div><b>🎟️ Bilet Politikası</b><div style="font-size:11px;color:var(--mut)">Pahalı bilet kötü gidişatta boykot yaratabilir.</div></div>
           <select id="selTck" style="width:auto;margin:0;padding:7px;font-size:12px">
-            <option value="low">Ucuz (15€)</option><option value="normal" selected>Normal (30€)</option><option value="high">Pahalı (50€)</option>
+            <option value="low">Ucuz (18€)</option><option value="normal" selected>Normal (34€)</option><option value="high">Pahalı (52€)</option>
           </select>
         </div>
       </div>
@@ -106,47 +125,86 @@ th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
         <h3>⏱️ Hafta Sonu Kontrolü</h3>
         <p style="font-size:11.5px;color:var(--mut);margin:0 0 8px 0" id="rdyTxt">Kararlarını ver ve hazır ol.</p>
         <button class="btn b-wrn" id="bRdy">✅ Kararlarım Tamam (Hazırım)</button>
-        <button class="btn b-red hid" id="bSim">⚽ HAFTAYI OYNAT (Maçlar & İstatistikler)</button>
+        <button class="btn b-red hid" id="bSim">⚽ HAFTAYI OYNAT (2D Canlı Maç)</button>
       </div>
     </div>
 
     <div id="tSquad" class="hid">
       <div class="card" id="pitchBox"></div>
       <div class="card">
-        <h3>🕵️ Scout & Transfer Pazarı</h3>
-        <p style="font-size:11px;color:var(--mut);margin-bottom:8px" id="scoutHint"></p>
-        <div id="marketList"></div>
-      </div>
-      <div class="card">
         <h3>👕 Kulüp Kadrosu & Sözleşmeler</h3>
-        <div class="g3">
+        <div class="g4">
           <button class="btn r-btn" id="subA" onclick="setSubTab('A')">A Takım</button>
           <button class="btn r-btn b-sec" id="subRES" onclick="setSubTab('RES')">Rezerv</button>
-          <button class="btn r-btn b-sec" id="subU19" onclick="setSubTab('U19')">U19 Akademi</button>
+          <button class="btn r-btn b-sec" id="subU19" onclick="setSubTab('U19')">U19</button>
+          <button class="btn r-btn b-sec" id="subLOAN" onclick="setSubTab('LOAN')">Kiralık</button>
         </div>
         <div id="squadList"></div>
       </div>
     </div>
 
-    <div id="tCoach" class="hid">
-      <div class="card"><h3>👔 Mevcut Teknik Direktör</h3><div id="curC"></div></div>
-      <div class="card"><h3>📋 Teknik Direktör Pazarı</h3><div id="cList"></div></div>
-      <div class="card"><h3>💼 Kulüp Çalışanları (Sv. 1-5)</h3><div id="sList"></div></div>
+    <div id="tTransfer" class="hid">
+      <div class="card">
+        <h3>🤝 Merkezi Transfer & Ekip Yönetimi</h3>
+        <div class="g4">
+          <button class="btn r-btn" id="trWld" onclick="setTrTab('wld')">🌍 Dünya</button>
+          <button class="btn r-btn b-sec" id="trClb" onclick="setTrTab('clb')">🔍 Kulüpler</button>
+          <button class="btn r-btn b-sec" id="trCch" onclick="setTrTab('cch')">👔 Hocalar</button>
+          <button class="btn r-btn b-sec" id="trStf" onclick="setTrTab('stf')">💼 Ekip</button>
+        </div>
+        <div id="trWldBox"></div>
+        <div id="trClbBox" class="hid"></div>
+        <div id="trCchBox" class="hid">
+          <h4 style="margin:6px 0">👔 Mevcut Teknik Direktör</h4>
+          <div id="curC"></div>
+          <h4 style="margin:10px 0 6px 0">📋 Teknik Direktör Pazarı</h4>
+          <div id="cList"></div>
+        </div>
+        <div id="trStfBox" class="hid"><div id="sList"></div></div>
+      </div>
     </div>
 
     <div id="tLeague" class="hid">
       <div class="card">
-        <h3>🏆 Süper Lig & Oyuncu İstatistikleri</h3>
+        <h3>🏆 Süper Lig & İstatistikler</h3>
         <div class="g3">
           <button class="btn r-btn" id="lSubTab" onclick="setLeagueTab('tab')">Puan Durumu</button>
-          <button class="btn r-btn b-sec" id="lSubStats" onclick="setLeagueTab('stats')">⚽ Gol & Asist</button>
-          <button class="btn r-btn b-sec" id="lSubScout" onclick="setLeagueTab('scout')">🤝 Teklif At</button>
+          <button class="btn r-btn b-sec" id="lSubFix" onclick="setLeagueTab('fix')">📅 Fikstür</button>
+          <button class="btn r-btn b-sec" id="lSubStats" onclick="setLeagueTab('stats')">⚽ Krallık</button>
         </div>
         <div id="leagueTabBox"><table><thead><tr><th>#</th><th>Kulüp / Başkan</th><th>O</th><th>G</th><th>B</th><th>M</th><th>AV</th><th>P</th></tr></thead><tbody id="stBody"></tbody></table></div>
+        <div id="leagueFixBox" class="hid"></div>
         <div id="leagueStatsBox" class="hid"></div>
-        <div id="leagueScoutBox" class="hid"></div>
       </div>
-      <div class="card"><h3>📰 Spor Basını & Ödül Gündemi</h3><div id="nBox"></div></div>
+      <div class="card"><h3>📰 Spor Basını & Magazin Gündemi</h3><div id="nBox"></div></div>
+    </div>
+
+    <div id="tCup" class="hid">
+      <div class="card" id="cupBox"></div>
+      <div class="card" id="euroBox"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MENAJER PAZARLIK MODALI -->
+<div id="negoModal" class="modal hid">
+  <div class="modal-in" id="negoContent"></div>
+</div>
+
+<!-- 2D CANLI MAÇ YAYINI MODALI -->
+<div id="matchModal" class="modal hid">
+  <div class="modal-in">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span class="bdg bg-r">🔴 CANLI 2D YAYIN</span>
+      <span class="bdg bg-w" id="mClock">0'</span>
+    </div>
+    <div id="mScoreBoard" style="text-align:center;font-size:17px;font-weight:900;padding:8px;background:var(--dark);border-radius:10px;margin-bottom:8px"></div>
+    <canvas id="pitchCanvas" width="440" height="270" style="width:100%;border-radius:12px;border:2px solid rgba(255,255,255,.4);background:#15803d;display:block"></canvas>
+    <div id="mEventsLog" style="height:110px;overflow-y:auto;background:var(--dark);border-radius:10px;padding:8px;margin-top:8px;font-size:11.5px"></div>
+    <div class="g3" style="margin-top:8px">
+      <button class="btn r-btn b-sec" onclick="setMatchSpeed(1)">1x Hız</button>
+      <button class="btn r-btn b-blu" onclick="setMatchSpeed(3)">3x Hız</button>
+      <button class="btn r-btn b-wrn" onclick="skipMatch2D()">Maçı Bitir ⏭️</button>
     </div>
   </div>
 </div>
@@ -155,13 +213,15 @@ th,td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--line)}
   <div class="tab act" data-t="Home">🏠 Özet</div>
   <div class="tab" data-t="Office">🏢 Ofis</div>
   <div class="tab" data-t="Squad">👕 Kadro</div>
-  <div class="tab" data-t="Coach">👔 Kadro/Ekip</div>
+  <div class="tab" data-t="Transfer">🤝 Transfer</div>
   <div class="tab" data-t="League">🏆 Lig</div>
+  <div class="tab" data-t="Cup">🏅 Kupa</div>
 </div>
 
 <script src="data.js"></script>
 <script src="events.js"></script>
-<script src="game1.js"></script>
-<script src="game2.js"></script>
+<script src="match2d.js"></script>
+<script src="engine.js"></script>
+<script src="ui.js"></script>
 </body>
 </html>
