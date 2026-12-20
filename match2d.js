@@ -433,3 +433,9 @@ function renderFM2D() {
   ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(st.banner, 220, 252);
 }
+function startMatch2D(homeTeam, awayTeam, gHome, gAway, homeScorers, awayScorers, onFinish) {
+  const tid = (typeof data !== 'undefined' && data && data.users && data.users[user]) ? data.users[user].teamId : null;
+  startLiveMatch2D(homeTeam, awayTeam, tid, function() {
+    if (onFinish) onFinish();
+  });
+}
