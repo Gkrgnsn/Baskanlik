@@ -6,7 +6,7 @@ const dbPatch = async (p, d) => (await fetch(`${DB_BASE}/${p}.json`, {method:"PA
 let room = localStorage.getItem('fk_r20') || '';
 let user = localStorage.getItem('fk_u20') || '';
 let data = null, timer = null, subTab = 'A', lTab = 'tab', trTab = 'wld', bidAdj = {}, negoTarget = null;
-const $ = id => document.getElementById(id);
+var $ = id => document.getElementById(id);
 const getC = id => COACHES.find(c=>c.id===id) || COACHES[0];
 
 function showFloater(txt, color="#34d399") {
