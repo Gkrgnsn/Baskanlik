@@ -178,7 +178,6 @@ function render() {
       <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">Hız:${s.pac||70} Şut:${s.sho||70} Pas:${s.pas||70} Def:${s.def||70} Fiz:${s.phy||70} Men:${s.men||70}</div>
       <div style="margin-top:3px"><span class="bdg bg-p">${p.pers}</span> <span class="${rel.cls}">${rel.label}</span> ${cBadge}</div></div>${actBtn}</div>`;
   }).join('') || '<div style="font-size:12px;color:var(--mut);padding:8px 0">Bu kategoride oyuncu kalmadı.</div>';
-
   const disc = 1 - ((st.scout - 1) * 0.08);
   const wIdx = (data.week - 1) % 11 + 1;
   const isWindowOpen = [1, 2, 6, 11].includes(wIdx);
@@ -244,18 +243,18 @@ function render() {
 window.pickTeam = async tid => {
   const t = data.teams[tid]; if (t.owner) return alert("Bu kulüp alındı!");
   const randDil = Math.random() < 0.7 ? pickRandomDilemma(t) : null;
-  await dbPatch(`rooms_v20/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false, activeDilemma:randDil });
-  await dbPatch(`rooms_v20/${room}/users/${user}`, { teamId:tid });
+  await dbPatch(`rooms_v21/${room}/teams/${tid}`, { owner:user, isBot:false, ready:false, activeDilemma:randDil });
+  await dbPatch(`rooms_v21/${room}/users/${user}`, { teamId:tid });
   const n = data.news || []; n.unshift(`✍️ ${user}, ${t.name} kulübünün yeni başkanı oldu! (Kasa: ${t.budget} M€)`);
-  await dbPatch(`rooms_v20/${room}`, { news:n.slice(0,50) }); refresh();
+  await dbPatch(`rooms_v21/${room}`, { news:n.slice(0,50) }); refresh();
 };
 
 const myTid = () => data.users[user].teamId;
-window.setPress = async pr => { await dbPatch(`rooms_v20/${room}/teams/${myTid()}`, { press: pr }); refresh(); };
+window.setPress = async pr => { await dbPatch(`rooms_v21/${room}/teams/${myTid()}`, { press: pr }); refresh(); };
 
 window.giveMatchPrime = async () => {
   const me = data.teams[myTid()]; if (me.matchPrime || me.budget < 1.5) return;
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget-1.5).toFixed(1), matchPrime:true });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { budget:+(me.budget-1.5).toFixed(1), matchPrime:true });
   showFloater("-1.5 M€ • Prim Dağıtıldı!", "#fbbf24"); refresh();
 };
 
@@ -263,7 +262,7 @@ window.makeDerbyBet = async oppId => {
   const me = data.teams[myTid()]; if (me.budget < 2) return;
   const bets = data.bets || [];
   bets.push({ t1: me.id, t2: oppId, amount: 2 });
-  await dbPatch(`rooms_v20/${room}`, { bets });
+  await dbPatch(`rooms_v21/${room}`, { bets });
   showFloater("🎲 2 M€ Derbi İddiası Açıldı!", "#c084fc"); refresh();
 };
 
@@ -314,9 +313,9 @@ window.confirmNego = async () => {
   if (me.budget < totalCost) return;
   const newPl = {...pl, tier:'A', joined:`Hafta ${data.week}`, contract:years, goals:0, assists:0, seasonsAtClub:0, id:"pl_"+Date.now()};
   const sq = [...me.squad, newPl]; const newMkt = data.market.filter((_,i)=>i!==idx);
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{budget:+(me.budget-totalCost).toFixed(1),squad:sq,morale:Math.min(100,me.morale+6)});
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{budget:+(me.budget-totalCost).toFixed(1),squad:sq,morale:Math.min(100,me.morale+6)});
   const n=data.news||[]; n.unshift(`🚨 İMZA TÖRENİ: ${me.name}, ${pl.name} (${pl.pos} • ${pl.ovr}) ile ${years} yıllık sözleşme imzaladı!`);
-  await dbPatch(`rooms_v20/${room}`,{market:newMkt, news:n.slice(0,50)});
+  await dbPatch(`rooms_v21/${room}`,{market:newMkt, news:n.slice(0,50)});
   $('negoModal').classList.add('hid'); negoTarget = null;
   showFloater(`-${totalCost} M€ • ${pl.name} İmzayı Attı!`, "#38bdf8"); refresh();
 };
@@ -338,9 +337,9 @@ window.sendOffer = async (toTid, plId, amount) => {
       me.budget = +(me.budget - amount).toFixed(1);
       targetT.budget = +(targetT.budget + amount).toFixed(1);
       n.unshift(`🤝 PAZARLIK TAMAM: ${me.name}, ${targetT.name} yıldızı ${pl.name} (${pl.ovr}) için ${amount} M€ ödedi!`);
-      await dbPatch(`rooms_v20/${room}/teams/${me.id}`, me);
-      await dbPatch(`rooms_v20/${room}/teams/${targetT.id}`, targetT);
-      await dbPatch(`rooms_v20/${room}`, { news: n.slice(0,50) });
+      await dbPatch(`rooms_v21/${room}/teams/${me.id}`, me);
+      await dbPatch(`rooms_v21/${room}/teams/${targetT.id}`, targetT);
+      await dbPatch(`rooms_v21/${room}`, { news: n.slice(0,50) });
       showFloater(`-${amount} M€ • ${pl.name} Transfer Edildi!`, "#34d399"); refresh();
     } else {
       alert(`❌ ${targetT.name} teklifini reddetti! En az ${minAccept} M€ istiyorlar.`);
@@ -350,7 +349,7 @@ window.sendOffer = async (toTid, plId, amount) => {
 
   const offers = data.offers || [];
   offers.push({ id:"off_"+Date.now(), fromTeam:me.id, fromName:me.name, toTeam:toTid, playerId:plId, playerName:pl.name, playerOvr:pl.ovr, amount });
-  await dbPatch(`rooms_v20/${room}`, { offers });
+  await dbPatch(`rooms_v21/${room}`, { offers });
   showFloater(`📩 ${targetT.name} başkanına teklif iletildi!`, "#38bdf8"); refresh();
 };
 
@@ -369,12 +368,12 @@ window.ansOffer = async (offId, accept) => {
     buyer.budget = +(buyer.budget - off.amount).toFixed(1);
     seller.budget = +(seller.budget + off.amount).toFixed(1);
     n.unshift(`🤝 BAŞKANLAR ARASI TRANSFER: ${buyer.name}, ${seller.name} yıldızı ${pl.name} için ${off.amount} M€ ödedi!`);
-    await dbPatch(`rooms_v20/${room}/teams/${seller.id}`, seller);
-    await dbPatch(`rooms_v20/${room}/teams/${buyer.id}`, buyer);
+    await dbPatch(`rooms_v21/${room}/teams/${seller.id}`, seller);
+    await dbPatch(`rooms_v21/${room}/teams/${buyer.id}`, buyer);
   } else {
     n.unshift(`❌ TRANSFER REDDİ: ${seller.name}, ${buyer.name} kulübünün ${off.playerName} teklifini geri çevirdi.`);
   }
-  await dbPatch(`rooms_v20/${room}`, { offers: rest, news: n.slice(0,50) }); refresh();
+  await dbPatch(`rooms_v21/${room}`, { offers: rest, news: n.slice(0,50) }); refresh();
 };
 window.resolveDil = async isYes => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
@@ -382,21 +381,21 @@ window.resolveDil = async isYes => {
   if (!d) return;
   const msg = isYes ? d.applyYes(me) : d.applyNo(me);
   me.activeDilemma = null;
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, me);
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, me);
   const n = data.news || []; n.unshift(`⚡ KARAR: ${msg}`);
-  await dbPatch(`rooms_v20/${room}`, { news:n.slice(0,50) }); refresh();
+  await dbPatch(`rooms_v21/${room}`, { news:n.slice(0,50) }); refresh();
 };
 
 window.capitalBoost = async () => {
   const me = data.teams[myTid()];
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget+10).toFixed(1), congress:Math.max(10,(me.congress??80)-12) });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { budget:+(me.budget+10).toFixed(1), congress:Math.max(10,(me.congress??80)-12) });
   showFloater("+10 M€ Sermaye • -%12 Kongre", "#c084fc"); refresh();
 };
 
 window.signSponsor = async spId => {
   const me = data.teams[myTid()], sp = SPONSORS.find(x => x.id === spId);
   if (!sp || me.sponsor) return;
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), sponsor:sp.id });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), sponsor:sp.id });
   showFloater(`+${sp.advance} M€ Sponsorluk!`, "#38bdf8"); refresh();
 };
 
@@ -404,19 +403,19 @@ window.signStdSponsor = async stId => {
   const me = data.teams[myTid()], sp = STADIUM_SPONSORS.find(x => x.id === stId);
   if (!sp || me.stdSponsor) return;
   const cong = sp.id === 'st_tech' ? Math.max(10,(me.congress??80)-4) : (me.congress??80);
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), stdSponsor:sp.id, stdName:`${me.name} ${sp.suffix}`, congress:cong });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), stdSponsor:sp.id, stdName:`${me.name} ${sp.suffix}`, congress:cong });
   showFloater(`+${sp.advance} M€ Stadyum İsim Hakkı!`, "#fbbf24"); refresh();
 };
 
 window.takeLoan = async () => {
   const me = data.teams[myTid()]; if ((me.loanWeeks || 0) > 0) return;
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
   showFloater("+15 M€ Banka Kredisi", "#fbbf24"); refresh();
 };
 
 window.factorIncome = async () => {
   const me = data.teams[myTid()]; if ((me.factorWeeks || 0) > 0) return;
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget + 12).toFixed(1), factorWeeks:8 });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { budget:+(me.budget + 12).toFixed(1), factorWeeks:8 });
   showFloater("+12 M€ Faktoring Nakdi", "#38bdf8"); refresh();
 };
 
@@ -424,7 +423,7 @@ window.renewPl = async (idx, cost) => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
   const p = me.squad[idx]; if (!p || me.budget < cost) return;
   me.budget = +(me.budget - cost).toFixed(1); p.contract = 3; p.wage = +((p.wage || 0.3) * 1.2).toFixed(2);
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget: me.budget, squad: me.squad });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { budget: me.budget, squad: me.squad });
   showFloater(`-${cost} M€ • Kontrat Uzatıldı`, "#34d399"); refresh();
 };
 
@@ -432,7 +431,7 @@ window.promotePl = async idx => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
   const p = me.squad[idx]; if (!p) return;
   p.tier = 'A'; p.contract = 4; p.joined = `Hafta ${data.week}`;
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { squad: me.squad });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { squad: me.squad });
   showFloater(`⬆️ ${p.name} A Takımda!`, "#38bdf8"); refresh();
 };
 
@@ -440,16 +439,16 @@ window.loanOutPl = async idx => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
   const p = me.squad[idx]; if (!p) return;
   p.tier = 'LOAN';
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { squad: me.squad });
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`, { squad: me.squad });
   showFloater(`✈️ ${p.name} Kiralandı`, "#c084fc"); refresh();
 };
 
-$('bStore').onclick = async () => { const me=data.teams[myTid()], lv=me.storeLv||1, cst=lv*6; if(lv<5 && me.budget>=cst){ await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),storeLv:lv+1}); showFloater(`🛍️ Mağaza Sv.${lv+1}`, "#34d399"); refresh(); } };
-$('bStd').onclick = async () => { const me=data.teams[myTid()]; if(me.budget>=8){ await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{budget:+(me.budget-8).toFixed(1),stadium:me.stadium+5000}); showFloater("+5.000 Kapasite", "#34d399"); refresh(); } };
+$('bStore').onclick = async () => { const me=data.teams[myTid()], lv=me.storeLv||1, cst=lv*6; if(lv<5 && me.budget>=cst){ await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),storeLv:lv+1}); showFloater(`🛍️ Mağaza Sv.${lv+1}`, "#34d399"); refresh(); } };
+$('bStd').onclick = async () => { const me=data.teams[myTid()]; if(me.budget>=8){ await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{budget:+(me.budget-8).toFixed(1),stadium:me.stadium+5000}); showFloater("+5.000 Kapasite", "#34d399"); refresh(); } };
 $('bFac').onclick = async () => {
   const me=data.teams[myTid()]; if(me.budget<10) return;
   const sq = me.squad.map(p=>({...p, ovr:Math.min(p.pot||95,p.ovr+1), val:+((p.ovr+1)*0.14).toFixed(1)}));
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{budget:+(me.budget-10).toFixed(1),squad:sq,trust:Math.min(100,(me.trust??75)+5)});
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{budget:+(me.budget-10).toFixed(1),squad:sq,trust:Math.min(100,(me.trust??75)+5)});
   showFloater("🏋️ Tesis Geliştirildi (+1 Kadro)", "#34d399"); refresh();
 };
 
@@ -463,7 +462,7 @@ window.sellPl = async idx => {
   }
   const sq = me.squad.filter((_,i)=>i!==idx);
   const cong = isClubLegend(pl) ? Math.max(10,(me.congress??80)-10) : (me.congress??80);
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{budget:+(me.budget+pl.val).toFixed(1),squad:sq,morale:Math.max(15,me.morale-morDrop),congress:cong});
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{budget:+(me.budget+pl.val).toFixed(1),squad:sq,morale:Math.max(15,me.morale-morDrop),congress:cong});
   showFloater(`+${pl.val} M€ Satış Geliri`, "#34d399"); refresh();
 };
 
@@ -471,17 +470,17 @@ window.hireC = async cid => {
   const me=data.teams[myTid()], oc=getC(me.coachId), nc=getC(cid), tot=+(nc.fee+oc.sev).toFixed(1);
   const taken = Object.values(data.teams).some(t => t.coachId === cid);
   if(taken || me.budget<tot) return;
-  await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{budget:+(me.budget-tot).toFixed(1),coachId:cid,trust:80});
+  await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{budget:+(me.budget-tot).toFixed(1),coachId:cid,trust:80});
   const n=data.news||[]; n.unshift(`👔 HOCA DEĞİŞİMİ: ${me.name}, ${nc.name} (${nc.style}) ile anlaştı!`);
-  await dbPatch(`rooms_v20/${room}`,{news:n.slice(0,50)}); showFloater(`👔 ${nc.name} İmzayı Attı!`, "#38bdf8"); refresh();
+  await dbPatch(`rooms_v21/${room}`,{news:n.slice(0,50)}); showFloater(`👔 ${nc.name} İmzayı Attı!`, "#38bdf8"); refresh();
 };
 
-window.upS = async (k,cst) => { const me=data.teams[myTid()], st={...(me.staff||{scout:1,finance:1,medical:1,youth:1})}; if(me.budget>=cst&&st[k]<5){st[k]++; await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),staff:st}); showFloater("💼 Ekip Seviyesi Arttı!", "#34d399"); refresh();} };
-$('selTck').onchange = async () => { await dbPatch(`rooms_v20/${room}/teams/${myTid()}`,{ticket:$('selTck').value}); refresh(); };
-$('bRdy').onclick = async () => { const me=data.teams[myTid()]; await dbPatch(`rooms_v20/${room}/teams/${me.id}`,{ready:!me.ready}); refresh(); };
+window.upS = async (k,cst) => { const me=data.teams[myTid()], st={...(me.staff||{scout:1,finance:1,medical:1,youth:1})}; if(me.budget>=cst&&st[k]<5){st[k]++; await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{budget:+(me.budget-cst).toFixed(1),staff:st}); showFloater("💼 Ekip Seviyesi Arttı!", "#34d399"); refresh();} };
+$('selTck').onchange = async () => { await dbPatch(`rooms_v21/${room}/teams/${myTid()}`,{ticket:$('selTck').value}); refresh(); };
+$('bRdy').onclick = async () => { const me=data.teams[myTid()]; await dbPatch(`rooms_v21/${room}/teams/${me.id}`,{ready:!me.ready}); refresh(); };
 
 document.querySelectorAll('.tab').forEach(el => el.onclick = () => {
   document.querySelectorAll('.tab').forEach(x=>x.classList.remove('act')); el.classList.add('act');
   ['Home','Office','Squad','Transfer','League','Cup'].forEach(x=>$('t'+x).classList.toggle('hid', x!==el.dataset.t));
 });
-window.logout = () => { localStorage.removeItem('fk_r20'); localStorage.removeItem('fk_u20'); location.reload(); };
+window.logout = () => { localStorage.removeItem('fk_r21'); localStorage.removeItem('fk_u21'); location.reload(); };
