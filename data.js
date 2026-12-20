@@ -98,6 +98,7 @@ function genPlayer(tier, minOvr, maxOvr, minAge, maxAge, currentWeek=1, usedLast
     val: +((ovr * 0.13) + (pot - ovr)*0.18).toFixed(1)
   };
 }
+
 function isClubLegend(p) {
   return (p.seasonsAtClub || 0) >= 3 || (p.goals || 0) >= 18;
 }
