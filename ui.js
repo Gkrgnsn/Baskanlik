@@ -58,7 +58,6 @@ function render() {
   $('sBud').innerText = me.budget.toFixed(1)+'M'; $('sBud').style.color = me.budget < 0 ? 'var(--red)' : 'var(--grn)';
   $('sPow').innerText = pow; $('sMor').innerText = '%'+me.morale; $('sCong').innerText = '%'+(me.congress??80);
 
-  // SIRADAKİ RAKİP & DERBİ İDDİASI KARTI
   const rIdx = (data.week - 1) % 11;
   const rMatches = (data.fixture || [])[rIdx] || [];
   const nextM = rMatches.find(m => m.h === me.id || m.a === me.id);
@@ -117,7 +116,6 @@ function render() {
 
   if ($('intelBox')) $('intelBox').innerHTML = `<h3>📋 Soyunma Odası & İstihbarat</h3><div style="font-size:12px;color:#cbd5e1;line-height:1.45">${buildIntelReport(me)}</div>`;
 
-  // OFİS & FFP & SPONSORLUKLAR
   $('ffpBox').innerHTML = `<h3>⚖️ Finansal Fair Play (FFP) & Kongre</h3>
     <div style="font-size:11.5px;color:${me.ffpWarn?'var(--red)':'var(--grn)'}">${me.ffpWarn ? '🚨 TRANSFER YASAĞI AKTİF! Kasa -12 M€ üzerine çıkana kadar transfer yapamazsın.' : '✅ Mali tablo FFP kurallarına uygun.'}</div>
     <div style="display:flex;gap:6px;margin-top:8px">
@@ -159,7 +157,6 @@ function render() {
   $('rdyTxt').innerText = `Hazır Başkanlar: ${humans.filter(x=>x.ready).length} / ${humans.length}`;
   $('bSim').classList.toggle('hid', data.hostUser !== user);
 
-  // KADRO & SAHA DİZİLİŞİ
   if ($('pitchBox') && typeof renderPitch === 'function') $('pitchBox').innerHTML = renderPitch(me, mc);
   const filteredSq = (me.squad || []).map((p, origIdx) => ({...p, origIdx})).filter(p => p.tier === subTab);
   const aCount = (me.squad || []).filter(p => p.tier === 'A').length;
@@ -181,7 +178,7 @@ function render() {
       <div style="font-size:9.5px;color:#94a3b8;margin-top:2px">Hız:${s.pac||70} Şut:${s.sho||70} Pas:${s.pas||70} Def:${s.def||70} Fiz:${s.phy||70} Men:${s.men||70}</div>
       <div style="margin-top:3px"><span class="bdg bg-p">${p.pers}</span> <span class="${rel.cls}">${rel.label}</span> ${cBadge}</div></div>${actBtn}</div>`;
   }).join('') || '<div style="font-size:12px;color:var(--mut);padding:8px 0">Bu kategoride oyuncu kalmadı.</div>';
-  // MERKEZİ TRANSFER SEKMESİ (DÜNYA / KULÜPLER / HOCALAR / EKİP)
+
   const disc = 1 - ((st.scout - 1) * 0.08);
   const wIdx = (data.week - 1) % 11 + 1;
   const isWindowOpen = [1, 2, 6, 11].includes(wIdx);
@@ -226,7 +223,6 @@ function render() {
     return `<div class="row"><div><b>${s.t} <span class="bdg bg-g">Sv.${lv}/5</span></b><div style="font-size:11px;color:var(--mut)">${s.d}</div></div><button class="btn r-btn" ${!max&&me.budget>=cst&&!me.ready?'':'disabled'} onclick="upS('${s.k}',${cst})">${max?'MAKS':cst+' M€'}</button></div>`;
   }).join('');
 
-  // LİG, FİKSTÜR, KRALLIK & KUPA
   $('stBody').innerHTML = sorted.map((t,i)=>`<tr><td>${i+1}</td><td><div style="display:flex;align-items:center;gap:6px">${getCrest(t, 22)}<div><b style="color:${t.color}">${t.name}</b> ${!t.isBot&&t.ready?'✅':''}<br><span style="font-size:10px;color:var(--mut)">${t.owner ? '👤 '+t.owner : '🤖 BOT'} • Güç:${getPower(t)}</span></div></div></td><td>${t.played}</td><td>${t.won}</td><td>${t.drawn}</td><td>${t.lost}</td><td>${t.gf-t.ga}</td><td><b>${t.pts}</b></td></tr>`).join('');
   $('leagueFixBox').innerHTML = (data.fixture || []).map((rnd, idx) => `<div class="cbox"><b style="color:var(--blu)">${idx+1}. Hafta</b>` +
     rnd.map(m => `<div style="font-size:11px;padding:2px 0">${data.teams[m.h]?.name} <b>${m.gH!==null?m.gH+' - '+m.gA:'vs'}</b> ${data.teams[m.a]?.name}</div>`).join('') + `</div>`).join('');
@@ -271,7 +267,6 @@ window.makeDerbyBet = async oppId => {
   showFloater("🎲 2 M€ Derbi İddiası Açıldı!", "#c084fc"); refresh();
 };
 
-// OYUNCU & MENAJER PAZARLIK MASASI
 window.openNego = (src, idx, fee) => {
   const me = data.teams[myTid()], pl = (data.market || [])[idx];
   if (!pl) return;
@@ -381,7 +376,6 @@ window.ansOffer = async (offId, accept) => {
   }
   await dbPatch(`rooms_v20/${room}`, { offers: rest, news: n.slice(0,50) }); refresh();
 };
-
 window.resolveDil = async isYes => {
   const me = JSON.parse(JSON.stringify(data.teams[myTid()]));
   const d = DILEMMAS.find(x => x.id === me.activeDilemma);
@@ -413,6 +407,7 @@ window.signStdSponsor = async stId => {
   await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget + sp.advance).toFixed(1), stdSponsor:sp.id, stdName:`${me.name} ${sp.suffix}`, congress:cong });
   showFloater(`+${sp.advance} M€ Stadyum İsim Hakkı!`, "#fbbf24"); refresh();
 };
+
 window.takeLoan = async () => {
   const me = data.teams[myTid()]; if ((me.loanWeeks || 0) > 0) return;
   await dbPatch(`rooms_v20/${room}/teams/${me.id}`, { budget:+(me.budget + 15).toFixed(1), loanWeeks:8 });
