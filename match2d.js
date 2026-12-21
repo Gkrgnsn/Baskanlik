@@ -1,5 +1,20 @@
 let m2dAnim = null, m2dMin = 0, m2dMaxMin = 92, m2dSpeed = 1, m2dState = null, m2dLastTick = 0;
 
+async function fetchAIMatchText(prompt, fallback) {
+  try {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 3000);
+    const url = "https://pollinations.ai" + encodeURIComponent(prompt + " (Tek kısa Türkçe cümle yaz)");
+    const res = await fetch(url, { signal: ctrl.signal });
+    clearTimeout(tid);
+    if (res.ok) {
+      const txt = (await res.text()).trim().replace(/^["']|["']$/g, '');
+      if (txt && txt.length > 8 && txt.length < 200) return txt;
+    }
+  } catch (e) {}
+  return fallback;
+}
+
 window.setMatchSpeed = spd => { m2dSpeed = spd; };
 window.skipMatch2D = () => { if (!m2dState) return; while (m2dMin < m2dMaxMin) stepLiveMatch(true); };
 
@@ -23,7 +38,6 @@ window.livePresAction = (act) => {
     $('mEventsLog').innerHTML = `<div class="log" style="color:#38bdf8">🔥 <b>${m2dMin}' Tribün Coşkusu:</b> Stadyumda müthiş tezahürat başladı!</div>` + $('mEventsLog').innerHTML;
   }
 };
-
 function startLiveMatch2D(homeTeam, awayTeam, userTid, onFinish) {
   const modal = $('matchModal');
   if (!modal) { if (onFinish) onFinish(null); return; }
@@ -41,7 +55,7 @@ function startLiveMatch2D(homeTeam, awayTeam, userTid, onFinish) {
 
   const mkTeam = (team, isHome) => {
     const slots = [[24,135],[95,38],[95,100],[95,170],[95,232],[185,55],[185,135],[185,215],[285,40],[295,135],[285,230]];
-    const sq = (team.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0));
+    const sq = (team.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0) && !(p.suspended > 0));
     const starters = sq.slice(0, 11), bench = sq.slice(11, 16);
     const players = slots.map(([x, y], i) => ({
       x: isHome ? x : 440 - x, y: isHome ? y : 270 - y,
@@ -50,7 +64,7 @@ function startLiveMatch2D(homeTeam, awayTeam, userTid, onFinish) {
       name: (starters[i]?.name || `#${i+1}`).split(' ').pop(),
       fullName: starters[i]?.name || `Oyuncu #${i+1}`, stam: 100, yellow: false, red: false
     }));
-    return { players, bench, subsUsed: 0, pow: getPower(team) };
+    return { players, bench, subsUsed: 0, pow: getPower(team), coach: getC(team.coachId) };
   };
 
   const hObj = mkTeam(homeTeam, true), aObj = mkTeam(awayTeam, false);
@@ -73,10 +87,23 @@ function startLiveMatch2D(homeTeam, awayTeam, userTid, onFinish) {
     <span style="color:${homeCol};font-size:13.5px;font-weight:800">● ${homeTeam.name}</span>
     <span style="font-size:20px;background:#070d19;padding:3px 14px;border-radius:8px;border:1px solid #334155">0 - 0</span>
     <span style="color:${awayCol};font-size:13.5px;font-weight:800">${awayTeam.name} ●</span>
-  </div><div id="mSubStat" style="font-size:10px;color:#94a3b8;margin-top:4px">Hakem: ${ref.name} • Kondisyon: %100 - %100</div>`;
+  </div><div id="mSubStat" style="font-size:10px;color:#94a3b8;margin-top:4px">Hakem: ${ref.name} • AI Hoca Planı Hazırlanıyor...</div>`;
   $('mEventsLog').style.height = '105px';
-  $('mEventsLog').innerHTML = `<div class="log">🎙️ Skor önceden belli değil! Canlı maç motoru başladı.</div>`;
+  $('mEventsLog').innerHTML = `<div class="log">🎙️ Canlı AI Maç Motoru başladı!</div>`;
   $('mClock').innerText = "0'";
+
+  // AI Teknik Direktör Maç Önü Taktik Planı
+  const userCoach = userSide === 'H' ? hObj.coach : (userSide === 'A' ? aObj.coach : hObj.coach);
+  const myName = userSide === 'A' ? awayTeam.name : homeTeam.name;
+  const oppName = userSide === 'A' ? homeTeam.name : awayTeam.name;
+  fetchAIMatchText(
+    `Futbol teknik direktörü ${userCoach.name} (${userCoach.style}, ${userCoach.trait}) olarak ${myName} takımının ${oppName} maçı öncesi taktik planını tek cümleyle söyle.`,
+    `🧠 ${userCoach.name}: "${userCoach.style} dizilişimizle orta sahayı kilitleyip kendi oyunumuzu kabul ettireceğiz!"`
+  ).then(plan => {
+    if (m2dState && !m2dState.finished) {
+      $('mEventsLog').innerHTML = `<div class="log" style="color:#38bdf8">👔 <b>AI Hoca (${userCoach.name}):</b> ${plan}</div>` + $('mEventsLog').innerHTML;
+    }
+  });
 
   if (m2dAnim) cancelAnimationFrame(m2dAnim);
   const loop = (now) => {
@@ -118,6 +145,7 @@ function showPostMatchReport() {
 
   $('mEventsLog').style.height = 'auto';
   $('mEventsLog').innerHTML = `
+    <div id="aiHeadlineBox" style="background:rgba(56,189,248,.12);border:1px solid #38bdf8;border-radius:10px;padding:8px;margin-bottom:8px;text-align:center;font-size:11.5px;color:#e0f2fe">📰 AI Spor Gazetesi Manşeti Hazırlanıyor...</div>
     <div style="background:rgba(16,185,129,.12);border:1px solid #10b981;border-radius:10px;padding:9px;margin-bottom:10px;text-align:center">
       <div style="font-size:10px;color:#34d399;font-weight:800">⭐ MAÇIN ADAMI (MVP)</div>
       <div style="font-size:14px;font-weight:900;margin-top:2px">${mvpName} <span class="bdg bg-g">${mvpRating}</span></div>
@@ -132,12 +160,29 @@ function showPostMatchReport() {
     ${statRow('Korner', st.cornersH, st.cornersA)}
     ${statRow('Faul', st.foulsH, st.foulsA)}
     <button class="btn" style="margin-top:8px" onclick="closeMatchReport()">✅ Raporu Kapat & Devam Et</button>`;
-}
 
+  fetchAIMatchText(
+    `${st.h.name} ${st.sH} - ${st.sA} ${st.a.name} biten futbol maçı için çarpıcı, heyecanlı bir Türk spor gazetesi manşeti at (Büyük harfle kısa manşet).`,
+    `📰 MANŞET: ${st.h.name} - ${st.a.name} MAÇINDA NEFESLER KESİLDİ (${st.sH}-${st.sA})!`
+  ).then(hl => { if ($('aiHeadlineBox')) $('aiHeadlineBox').innerHTML = `📰 <b>${hl}</b>`; });
+}
 function handleFatigueAndSubs(isSkip) {
   const st = m2dState;
   st.hPl.forEach((p, i) => { if (i > 0 && !p.red) p.stam = Math.max(35, p.stam - 0.52); });
   st.aPl.forEach((p, i) => { if (i > 0 && !p.red) p.stam = Math.max(35, p.stam - 0.52); });
+
+  // 45. Dakika Devre Arası AI Hoca Taktik Hamlesi
+  if (m2dMin === 45 && !isSkip) {
+    const isH = st.userSide !== 'A';
+    const myScore = isH ? st.sH : st.sA, oppScore = isH ? st.sA : st.sH;
+    const myCoach = isH ? st.hMeta.coach : st.aMeta.coach;
+    if (myScore < oppScore) {
+      st.mom += isH ? 12 : -12;
+      $('mEventsLog').innerHTML = `<div class="log" style="color:#fbbf24">🔥 <b>45' Devre Arası AI Taktik (${myCoach.name}):</b> Takım geride olduğu için hücum hattını öne çıkardı ve baskıyı artırdı!</div>` + $('mEventsLog').innerHTML;
+    } else if (myScore > oppScore) {
+      $('mEventsLog').innerHTML = `<div class="log" style="color:#38bdf8">🛡️ <b>45' Devre Arası AI Taktik (${myCoach.name}):</b> Skoru korumak için orta sahayı kalabalıklaştırıp kontratak düzenine geçti.</div>` + $('mEventsLog').innerHTML;
+    }
+  }
 
   if ([58, 71, 82].includes(m2dMin)) {
     [['H', st.h, st.hPl, st.hMeta], ['A', st.a, st.aPl, st.aMeta]].forEach(([side, tm, list, meta]) => {
@@ -161,6 +206,7 @@ function handleFatigueAndSubs(isSkip) {
     $('mSubStat').innerText = `Kondisyon: %${avgH} - %${avgA} • Değişiklik: ${st.hMeta.subsUsed}/3 - ${st.aMeta.subsUsed}/3`;
   }
 }
+
 function stepLiveMatch(isSkip) {
   if (!m2dState || m2dState.finished) return;
   m2dMin++;
@@ -168,7 +214,6 @@ function stepLiveMatch(isSkip) {
   handleFatigueAndSubs(isSkip);
   const st = m2dState;
 
-  // Momentum & Topla Oynama Dinamiği
   st.mom = Math.max(15, Math.min(85, st.mom + (Math.random()*12 - 6)));
   st.possH = Math.max(30, Math.min(70, +(st.possH * 0.96 + st.mom * 0.04).toFixed(1)));
   if (!isSkip && $('momH')) {
@@ -176,14 +221,12 @@ function stepLiveMatch(isSkip) {
     $('momA').style.width = `${100 - Math.round(st.mom)}%`;
   }
 
-  // Canlı Pozisyon & Kaos Zarları
   const roll = Math.random();
   const isHomeAtk = Math.random() * 100 < st.mom;
   const side = isHomeAtk ? 'H' : 'A';
   const atkTeam = isHomeAtk ? st.h : st.a, defTeam = isHomeAtk ? st.a : st.h;
   const atkPl = isHomeAtk ? st.hPl : st.aPl, defPl = isHomeAtk ? st.aPl : st.hPl;
 
-  // Faul & Kart Olayı
   if (roll < 0.045 * st.ref.cardMod) {
     if (isHomeAtk) st.foulsA++; else st.foulsH++;
     const offender = defPl[1 + Math.floor(Math.random()*6)];
@@ -199,7 +242,6 @@ function stepLiveMatch(isSkip) {
     }
   }
 
-  // Tehlikeli Atak & Gol Pozisyonu
   if (roll > 0.86) {
     const styles = ['WING', 'THROUGH', 'COUNTER', 'DRIBBLE', 'CORNER', 'FREEKICK', 'PENALTY'];
     const style = styles[Math.floor(Math.random() * styles.length)];
@@ -216,24 +258,18 @@ function stepLiveMatch(isSkip) {
     const scorerObj = cand[Math.floor(Math.random() * cand.length)] || atkPl[9];
     const hl = { min: m2dMin, side, outcome: isGoal ? 'GOAL' : 'SAVE', scorer: scorerObj.fullName, style };
 
-    if (isSkip) {
-      applyLiveOutcome(hl, true);
-    } else {
-      launchAttackClip(hl);
-      return;
-    }
+    if (isSkip) applyLiveOutcome(hl, true);
+    else { launchAttackClip(hl); return; }
   }
 
   if (m2dMin >= m2dMaxMin) showPostMatchReport();
 }
-
 function applyLiveOutcome(hl, isSkip) {
   const st = m2dState, tName = hl.side === 'H' ? st.h.name : st.a.name;
   const tagMap = { WING:'Kanat Ortası', THROUGH:'Ara Pası', COUNTER:'Kontratak', DRIBBLE:'Çalım & Plase', CORNER:'Korner Kafası', FREEKICK:'Frikik', PENALTY:'Penaltı' };
   const tag = tagMap[hl.style] || 'Akın';
 
   if (hl.outcome === 'GOAL') {
-    // %22 ihtimalle VAR iptali heyecanı!
     if (!isSkip && hl.style !== 'PENALTY' && Math.random() < 0.22) {
       $('varAlert').classList.remove('hid');
       $('varAlert').innerText = `📺 VAR İNCELEMESİ: ${tName} golünde ofsayt kontrolü yapılıyor...`;
@@ -252,7 +288,15 @@ function applyLiveOutcome(hl, isSkip) {
       <span style="font-size:20px;background:#070d19;padding:3px 14px;border-radius:8px;border:1px solid #34d399">${st.sH} - ${st.sA}</span>
       <span style="color:${st.awayCol};font-size:13.5px;font-weight:800">${st.a.name} ●</span>
     </div>`;
-    if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#34d399">⚽ <b>${hl.min}' GOOOL! ${tName}</b> — ${hl.scorer} (${tag}) ağları havalandırdı!</div>` + $('mEventsLog').innerHTML;
+    if (!isSkip) {
+      const logId = 'glog_' + hl.min + '_' + Math.floor(Math.random()*999);
+      $('mEventsLog').innerHTML = `<div class="log" id="${logId}" style="color:#34d399">⚽ <b>${hl.min}' GOOOL! ${tName}</b> — ${hl.scorer} (${tag}) ağları havalandırdı!</div>` + $('mEventsLog').innerHTML;
+      // AI Canlı Spiker Gol Coşkusu (Arka planda günceller)
+      fetchAIMatchText(
+        `Coşkulu Türk futbol spikeri gibi ${hl.min}. dakikada ${tName} takımından ${hl.scorer} oyuncusunun ${tag} ile attığı golü anlat!`,
+        `⚽ ${hl.min}' GOOOL! ${tName} — ${hl.scorer} (${tag}) ağları sarstı, tribünler ayakta!`
+      ).then(aiLine => { const el = $(logId); if (el) el.innerHTML = `🎙️ <b>${hl.min}' AI Spiker:</b> ${aiLine}`; });
+    }
   } else if (!isSkip) {
     $('mEventsLog').innerHTML = `<div class="log" style="color:#38bdf8">🧤 <b>${hl.min}' Müthiş Kurtarış!</b> ${tName} (${tag}) şutunu kaleci uçarak çıkardı!</div>` + $('mEventsLog').innerHTML;
   }
@@ -300,7 +344,6 @@ function launchAttackClip(hl) {
   st.banner = `${labelMap[hl.style] || '⚡ TEHLİKELİ ATAK!'} (${isH ? st.h.name : st.a.name})`;
   st.activeClip = { hl, phase: 0, timer: 0, mid, winger, striker, gk, def, goalX, dir };
 }
-
 function updateActiveClip() {
   const st = m2dState, cl = st.activeClip;
   if (!cl) return;
@@ -308,7 +351,6 @@ function updateActiveClip() {
   const { mid, winger, striker, gk, def, goalX, dir, hl } = cl;
   const isSetPiece = ['CORNER', 'FREEKICK', 'PENALTY'].includes(hl.style);
 
-  // Aktif Savunma Baskısı (Savunmacılar da topa/forvete koşar)
   if (!isSetPiece) {
     def[1].x += ((striker.x - dir * 14) - def[1].x) * 0.06;
     def[1].y += ((striker.y - 12) - def[1].y) * 0.06;
@@ -348,7 +390,7 @@ function updateActiveClip() {
     gk.y += ((hl.outcome === 'GOAL' ? (270 - cl.shotTargetY) : cl.shotTargetY) - gk.y) * 0.16;
     if (cl.timer >= 30) {
       st.activeClip = null; st.wall = [];
-      st.banner = "⏱️ Dakikalar akıyor... Canlı maç yayını";
+      st.banner = "⏱️ Dakikalar akıyor... Canlı AI maç yayını";
       st.hPl.forEach(p => { p.x = p.bx; p.y = p.by; });
       st.aPl.forEach(p => { p.x = p.bx; p.y = p.by; });
       st.ball.x = 220; st.ball.y = 135; st.ball.trail = [];
@@ -358,6 +400,7 @@ function updateActiveClip() {
   st.ball.trail.push({ x: st.ball.x, y: st.ball.y });
   if (st.ball.trail.length > 8) st.ball.trail.shift();
 }
+
 function renderFM2D() {
   const cv = $('pitchCanvas');
   if (!cv || !m2dState) return;
@@ -375,20 +418,17 @@ function renderFM2D() {
   ctx.strokeRect(14, 72, 54, 126); ctx.strokeRect(372, 72, 54, 126);
   ctx.strokeRect(14, 102, 20, 66); ctx.strokeRect(406, 102, 20, 66);
 
-  // Kaleler
   const shake = st.netShake > 0 ? Math.sin(st.netShake * 1.5) * 3 : 0;
   if (st.netShake > 0) st.netShake--;
   ctx.fillStyle = 'rgba(255,255,255,0.28)';
   ctx.fillRect(4 + shake, 112, 10, 46); ctx.fillRect(426 + shake, 112, 10, 46);
   ctx.strokeStyle = '#fff'; ctx.strokeRect(4 + shake, 112, 10, 46); ctx.strokeRect(426 + shake, 112, 10, 46);
 
-  // Frikik Barajı Çizimi
   st.wall.forEach(w => {
     ctx.beginPath(); ctx.arc(w.x, w.y, 6.5, 0, Math.PI * 2);
     ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
   });
 
-  // Oyuncular
   const drawPlayers = (list, col) => {
     list.forEach((p, i) => {
       if (p.red) return;
@@ -419,7 +459,6 @@ function renderFM2D() {
   drawPlayers(st.hPl, st.homeCol);
   drawPlayers(st.aPl, st.awayCol);
 
-  // Top İzi & Top
   st.ball.trail.forEach((pt, idx) => {
     ctx.beginPath(); ctx.arc(pt.x, pt.y, (idx + 1) * 0.5, 0, Math.PI * 2);
     ctx.fillStyle = `rgba(255,255,255,${(idx + 1) * 0.06})`; ctx.fill();
@@ -427,15 +466,8 @@ function renderFM2D() {
   ctx.beginPath(); ctx.arc(st.ball.x, st.ball.y, 4.5, 0, Math.PI * 2);
   ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke();
 
-  // Alt Spiker Durum Çubuğu
   ctx.fillStyle = 'rgba(7,13,25,0.88)'; ctx.fillRect(14, 240, 412, 18);
   ctx.fillStyle = st.activeClip ? '#fbbf24' : '#cbd5e1';
   ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(st.banner, 220, 252);
-}
-function startMatch2D(homeTeam, awayTeam, gHome, gAway, homeScorers, awayScorers, onFinish) {
-  const tid = (typeof data !== 'undefined' && data && data.users && data.users[user]) ? data.users[user].teamId : null;
-  startLiveMatch2D(homeTeam, awayTeam, tid, function() {
-    if (onFinish) onFinish();
-  });
 }
