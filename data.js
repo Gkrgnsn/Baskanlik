@@ -1,3 +1,38 @@
+function getGameDate(week) {
+  const start = new Date(2026, 6, 1); // 1 Temmuz 2026
+  const cur = new Date(start.getTime() + (week - 1) * 7 * 86400000);
+  const months = ["Oca","Şub","Mar","Nis","May","Haz","Tem","Ağu","Eyl","Eki","Kas","Ara"];
+  const m = cur.getMonth();
+  const isOpen = (m === 6 || m === 7 || m === 0); // Temmuz, Ağustos (Yaz) ve Ocak (Kış)
+  const winName = (m === 6 || m === 7) ? "🟢 Yaz Transferi" : (m === 0 ? "❄️ Kış Transferi" : "🔒 Dönem Kapalı");
+  return { text: `${cur.getDate()} ${months[m]} ${cur.getFullYear()}`, isOpen, winName };
+}
+
+const SCOUT_REGIONS = [
+  { id:"tr", name:"🇹🇷 Türkiye & Süper Lig", reqLv:1, cost:1.5, nats:["🇹🇷"], desc:"Yerli genç yetenekler ve Süper Lig fırsatları." },
+  { id:"bal", name:"🇭🇷 Balkanlar & Doğu Avrupa", reqLv:1, cost:2.0, nats:["🇭🇷"], desc:"Teknik ve savaşçı Balkan yıldızları." },
+  { id:"sca", name:"🇸🇪 İskandinavya", reqLv:2, cost:2.5, nats:["🇳🇱","🇩🇪"], desc:"Fizik gücü yüksek, disiplinli kuzeyliler." },
+  { id:"weu", name:"🇪🇸 Batı Avrupa Elit", reqLv:3, cost:4.0, nats:["🇪🇸","🇫🇷","🇩🇪"], desc:"Yüksek potansiyelli Avrupa wonderkidleri." },
+  { id:"sam", name:"🇧🇷 Güney Amerika", reqLv:3, cost:4.5, nats:["🇧🇷","🇦🇷"], desc:"Brezilya ve Arjantin sokaklarından süper yetenekler." },
+  { id:"afr", name:"🇳🇬 Batı & Kuzey Afrika", reqLv:4, cost:3.5, nats:["🇳🇬"], desc:"Patlayıcı hıza sahip fizik canavarları." },
+  { id:"asi", name:"🇯🇵 Doğu Asya", reqLv:5, cost:3.0, nats:["🇯🇵"], desc:"Yüksek çalışma azmine sahip dinamik oyuncular." }
+];
+
+const PRES_JOBS = [
+  { title:"🏗️ İnşaat & Gayrimenkul Kralı", weeklyInc:2.4, startWealth:18 },
+  { title:"💻 Teknoloji & Yazılım Girişimcisi", weeklyInc:2.8, startWealth:22 },
+  { title:"🚢 Uluslararası Armatör & Lojistik", weeklyInc:2.2, startWealth:16 },
+  { title:"⚡ Enerji & Madencilik Holdingi", weeklyInc:3.0, startWealth:25 },
+  { title:"🏦 Yatırım Bankacısı & Finansör", weeklyInc:2.6, startWealth:20 }
+];
+
+const PRES_ASSETS = [
+  { id:"a_rest", name:"🍽️ Lüks Restoran Zinciri", cost:8, inc:0.9, repBonus:0, desc:"Haftalık +0.9 M€ şahsi gelir getirir." },
+  { id:"a_villa", name:"🏰 Boğaz'da Tarihi Yalı", cost:14, inc:1.3, repBonus:0, desc:"Haftalık +1.3 M€ kira ve prestij getirir." },
+  { id:"a_jet", name:"✈️ Özel İş Jeti", cost:20, inc:1.8, repBonus:1, desc:"Haftalık +1.8 M€ kiralama geliri + Kulübe +1 Prestij Yıldızı!" },
+  { id:"a_yacht", name:"🛥️ Mega Süper Yat", cost:28, inc:2.5, repBonus:0, desc:"Haftalık +2.5 M€ charter geliri sağlar." },
+  { id:"a_island", name:"🏝️ Ege'de Özel Ada & Resort", cost:42, inc:4.0, repBonus:1, desc:"Haftalık +4.0 M€ turizm geliri + Kulübe +1 Prestij Yıldızı!" }
+];
 const COACHES = [
   {id:"c1",name:"Viktor Lindholm",nat:"🇸🇪",style:"4-3-3 Şok Pres",trait:"Coşkulu & Disiplinli",strict:4,atk:5,def:-1,mor:3,fee:5,sal:1.2,sev:3.5,desc:"Yüksek tempo ister; tembel ve hovarda oyuncularla çatışır."},
   {id:"c2",name:"Lorenzo Vieri",nat:"🇮🇹",style:"5-3-2 Katı Savunma",trait:"Kibirli & Otoriter",strict:5,atk:-1,def:6,mor:-1,fee:5.5,sal:1.3,sev:4.5,desc:"Aşırı kuralcıdır. Egoist ve hovarda futbolculardan nefret eder."},
@@ -20,9 +55,9 @@ const COACHES = [
 ];
 
 const STAFFS = [
-  {k:"scout",t:"🕵️ Baş Scout (İstihbarat)",d:"Oyuncuların gizli karakterlerini ve FM detay özelliklerini açar, fiyatı %8 düşürür.",c:4},
+  {k:"scout",t:"🕵️ Baş Scout (7 Bölge Ağı)",d:"Yeni dünya bölgelerinin kilidini açar, gizli özellikleri gösterir ve maliyeti %8 düşürür.",c:4},
   {k:"finance",t:"💰 Finans Müdürü",d:"Haftalık sponsorluk gelirini seviye başı +0.9 M€ artırır.",c:4},
-  {k:"medical",t:"🩺 Sağlık Ekibi",d:"Kronik sakatlık risklerini önceden raporlar ve sakatlık sürelerini kısaltır.",c:3.5},
+  {k:"medical",t:"🩺 Sağlık Ekibi",d:"Kronik sakatlık risklerini raporlar ve sakatlık sürelerini kısaltır.",c:3.5},
   {k:"youth",t:"🌱 Altyapı Direktörü",d:"U19 Akademi ve Rezerv oyuncuların haftalık gelişim hızını katlar.",c:3.5}
 ];
 
@@ -49,58 +84,54 @@ const WORLD_POOLS = [
   {nat:"🇪🇸",fn:["Lamine","Pedri","Gavi","Dani","Rodri","Ferran","Nico","Mikel","Pau","Alejandro","Unai","Isco","Alvaro","Carlos","Paco"],ln:["Soriano","Navarro","Reyes","Ruiz","Torres","Ramos","Morata","Olmo","Merino","Oyarzabal","Zubimendi","Grimaldo","Porro","Soler","Vazquez"]},
   {nat:"🇭🇷",fn:["Luka","Mateo","Josko","Ivan","Marcelo","Andrej","Lovro","Bruno","Dominik","Borna","Mario","Nikola","Ante","Dario","Mislav"],ln:["Novak","Koric","Peric","Ristic","Jovic","Kovacic","Modric","Gvardiol","Brozovic","Kramaric","Majer","Petkovic","Livakovic","Sosa","Pasalic"]},
   {nat:"🇳🇱",fn:["Sander","Willem","Frenkie","Cody","Xavi","Matthijs","Virgil","Tijjani","Denzel","Jurrien","Jeremie","Teun","Brian","Micky","Ryan"],ln:["Van Dijk","De Jong","Gakpo","Simons","De Ligt","Reijnders","Dumfries","Timber","Frimpong","Koopmeiners","Brobbey","Van De Ven","Gravenberch","Blind","Bergwijn"]},
-  {nat:"🇳🇬",fn:["Victor","Ademola","Wilfred","Alex","Samuel","Kelechi","Taiwo","Calvin","Ola","Frank","Terem","Paul","Moses","Chidera","Gift"],ln:["Osimhen","Lookman","Ndidi","Iwobi","Chukwueze","Iheanacho","Awoniyi","Bassey","Aina","Onyeka","Moffi","Onuachu","Simon","Ejuke","Orban"]}
+  {nat:"🇳🇬",fn:["Victor","Ademola","Wilfred","Alex","Samuel","Kelechi","Taiwo","Calvin","Ola","Frank","Terem","Paul","Moses","Chidera","Gift"],ln:["Osimhen","Lookman","Ndidi","Iwobi","Chukwueze","Iheanacho","Awoniyi","Bassey","Aina","Onyeka","Moffi","Onuachu","Simon","Ejuke","Orban"]},
+  {nat:"🇯🇵",fn:["Takefusa","Kaoru","Wataru","Daichi","Takumi","Ritsu","Junya","Ao","Kyogo","Ayase","Hidemasa","Koji","Reo","Daizen","Yuki"],ln:["Kubo","Mitoma","Endo","Kamada","Minamino","Doan","Ito","Tanaka","Furuhashi","Ueda","Morita","Miyoshi","Hatate","Maeda","Soma"]}
 ];
 
 const PERSONALITIES = ["Profesyonel","Hovarda","Egoist","Aidiyetli","Çalışkan"];
 const FEET = ["Sağ","Sol","Çift Ayak"];
 const USED_FULL_NAMES = new Set();
 
-function genPlayer(tier, minOvr, maxOvr, minAge, maxAge, currentWeek=1, usedLastNames=new Set(), forcedPos=null) {
+function genPlayer(tier, minOvr, maxOvr, minAge, maxAge, currentWeek=1, usedLastNames=new Set(), forcedPos=null, allowedNats=null) {
   let fullName = "", nat = "🇹🇷", ln = "";
+  const validPools = allowedNats ? WORLD_POOLS.filter(p => allowedNats.includes(p.nat)) : WORLD_POOLS;
   for (let attempt = 0; attempt < 80; attempt++) {
-    const pool = Math.random() < 0.45 ? WORLD_POOLS[0] : WORLD_POOLS[1 + Math.floor(Math.random()*(WORLD_POOLS.length-1))];
+    const pool = validPools.length ? validPools[Math.floor(Math.random()*validPools.length)] : WORLD_POOLS[0];
     const fn = pool.fn[Math.floor(Math.random()*pool.fn.length)];
     ln = pool.ln[Math.floor(Math.random()*pool.ln.length)];
     fullName = `${fn} ${ln}`;
     nat = pool.nat;
     if (!USED_FULL_NAMES.has(fullName) && !usedLastNames.has(ln)) {
-      USED_FULL_NAMES.add(fullName);
-      usedLastNames.add(ln);
-      break;
+      USED_FULL_NAMES.add(fullName); usedLastNames.add(ln); break;
     }
   }
   const pos = forcedPos || ["KL","DF","DF","OS","OS","FV"][Math.floor(Math.random()*6)];
   const ovr = minOvr + Math.floor(Math.random()*(maxOvr - minOvr + 1));
   const age = minAge + Math.floor(Math.random()*(maxAge - minAge + 1));
-  const pot = Math.min(96, ovr + (age <= 20 ? 8 + Math.floor(Math.random()*10) : (age <= 24 ? 3 + Math.floor(Math.random()*5) : 0)));
+  const pot = Math.min(96, ovr + (age <= 20 ? 8 + Math.floor(Math.random()*11) : (age <= 24 ? 3 + Math.floor(Math.random()*5) : 0)));
   const pers = PERSONALITIES[Math.floor(Math.random()*PERSONALITIES.length)];
-  const chronic = Math.random() < 0.18;
+  const chronic = Math.random() < 0.16;
   const contract = tier === "U19" ? 3 : (1 + Math.floor(Math.random()*4));
-  const joined = currentWeek === 1 ? `202${2 + Math.floor(Math.random()*5)} Yazı` : `Hafta ${currentWeek}`;
+  const joined = getGameDate(currentWeek).text;
   const wage = +(ovr * 0.0045).toFixed(2);
   const rStat = (bias) => Math.max(40, Math.min(99, ovr + bias + Math.floor(Math.random()*9 - 4)));
-  const stats = pos === "KL"
-    ? { pac:rStat(-15), sho:rStat(-25), pas:rStat(-5), def:rStat(5), phy:rStat(2), men:rStat(3) }
-    : pos === "DF"
-    ? { pac:rStat(-2), sho:rStat(-14), pas:rStat(-2), def:rStat(5), phy:rStat(4), men:rStat(2) }
-    : pos === "OS"
-    ? { pac:rStat(0), sho:rStat(-2), pas:rStat(5), def:rStat(-3), phy:rStat(-1), men:rStat(4) }
+  const stats = pos === "KL" ? { pac:rStat(-15), sho:rStat(-25), pas:rStat(-5), def:rStat(5), phy:rStat(2), men:rStat(3) }
+    : pos === "DF" ? { pac:rStat(-2), sho:rStat(-14), pas:rStat(-2), def:rStat(5), phy:rStat(4), men:rStat(2) }
+    : pos === "OS" ? { pac:rStat(0), sho:rStat(-2), pas:rStat(5), def:rStat(-3), phy:rStat(-1), men:rStat(4) }
     : { pac:rStat(4), sho:rStat(5), pas:rStat(-1), def:rStat(-22), phy:rStat(2), men:rStat(1) };
 
   return {
     id: "p_" + Math.random().toString(36).substr(2,7),
     name: fullName, nat, foot: FEET[Math.floor(Math.random()*FEET.length)],
     pos, age, ovr, pot, tier, pers, chronic, stats,
-    contract, joined, wage, form: 0, injury: 0,
-    goals: 0, assists: 0, seasonsAtClub: currentWeek === 1 ? (1 + Math.floor(Math.random()*3)) : 0,
+    contract, joined, wage, form: 0, injury: 0, suspended: 0, onSale: false,
+    goals: 0, assists: 0, seasonsAtClub: currentWeek === 1 ? (1 + Math.floor(Math.random()*2)) : 0,
     releaseClause: +((ovr * 0.18) + (pot - ovr)*0.25).toFixed(1),
     val: +((ovr * 0.13) + (pot - ovr)*0.18).toFixed(1)
   };
 }
-
 function isClubLegend(p) {
-  return (p.seasonsAtClub || 0) >= 3 || (p.goals || 0) >= 18;
+  return p.tier === 'A' && p.ovr >= 78 && ((p.seasonsAtClub || 0) >= 4 || (p.goals || 0) >= 25);
 }
 
 function getCoachRel(coach, p) {
@@ -118,13 +149,16 @@ function buildSquad(t) {
   ["KL","DF","DF","OS","FV"].forEach(pos => list.push(genPlayer("A", base-5, base-1, 20, 31, 1, usedLn, pos)));
   ["DF","OS","OS","FV"].forEach(pos => list.push(genPlayer("RES", base-9, base-4, 19, 23, 1, usedLn, pos)));
   ["KL","DF","OS","FV"].forEach(pos => list.push(genPlayer("U19", 56, 65, 16, 18, 1, usedLn, pos)));
+  // BOT kulüpler başlangıçta 2 oyuncusunu satılık listesine koyar
+  if (list[13]) list[13].onSale = true;
+  if (list[15]) list[15].onSale = true;
   return list;
 }
 
 function genMarket(w=1) {
   const m = [], usedLn = new Set();
   ["KL","DF","DF","DF","OS","OS","OS","FV","FV","FV"].forEach(pos => {
-    m.push(genPlayer("MKT", 73, 89, 18, 34, w, usedLn, pos));
+    m.push(genPlayer("MKT", 72, 87, 19, 34, w, usedLn, pos));
   });
   return m;
 }
@@ -138,7 +172,7 @@ function getBestLineup(t, coach) {
     c5:{name:"3-4-3 Gençlik",slots:["KL","DF","DF","DF","OS","OS","OS","OS","FV","FV","FV"],xy:[[50,90],[26,75],[50,77],[74,75],[16,50],[38,52],[62,52],[84,50],[22,24],[50,18],[78,24]]}
   };
   const f = forms[coach?.id] || {name:coach?.style||"4-4-2 Dengeli",slots:["KL","DF","DF","DF","DF","OS","OS","OS","OS","FV","FV"],xy:[[50,90],[18,72],[39,75],[61,75],[82,72],[18,48],[39,50],[61,50],[82,48],[36,22],[64,22]]};
-  const pool = (t?.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0))
+  const pool = (t?.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0) && !(p.suspended > 0))
     .map(p => ({ ...p, eff: p.ovr + (p.form||0) + getCoachRel(coach, p).score }))
     .sort((a,b) => b.eff - a.eff);
   const usedIds = new Set();
