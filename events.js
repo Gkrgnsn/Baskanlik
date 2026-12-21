@@ -1,13 +1,26 @@
 const DILEMMAS = [
   {
     id:"d1", title:"🍾 Gece Kulübü Skandalı!",
-    canTrigger: (t) => (t.squad||[]).some(p=>p.pers==="Hovarda"),
+    canTrigger: (t) => (t.squad||[]).some(p=>p.tier==="A" && p.pers==="Hovarda"),
     getDesc: (t) => {
-      const hov = (t.squad||[]).find(p=>p.pers==="Hovarda") || t.squad[0];
-      return `Hovarda yıldızınız <b>${hov ? hov.name : 'Golcünüz'}</b> sabaha karşı gece kulübü çıkışında kameralara yakalandı! Teknik direktör kadro dışı bırakılmasını istiyor.`;
+      const hov = (t.squad||[]).find(p=>p.tier==="A" && p.pers==="Hovarda") || t.squad[0];
+      const fine = hov ? +((hov.wage||0.3) * 2).toFixed(2) : 0.6;
+      return `Hovarda yıldızınız <b>${hov ? hov.name : 'Golcünüz'}</b> sabaha karşı gece kulübü çıkışında yakalandı! Hocanız <b>2 hafta kadro dışı</b> ve <b>2 haftalık maaş (${fine} M€)</b> cezası istiyor.`;
     },
-    yesText:"Hocayı Dinle (+2 M€ Ceza, -10 Moral)", noText:"Oyuncuyu Koru (-12 Hoca Güveni, +4 Moral)",
-    applyYes: (t) => { t.budget = +(t.budget+2).toFixed(1); t.morale = Math.max(15, t.morale-10); t.trust = Math.min(100, (t.trust??75)+8); return `${t.name} başkanı disiplini seçti ve gece kuşu yıldızına ağır para cezası kesti.`; },
+    yesText:"Hocayı Dinle (2 Hf Kadro Dışı & Maaş Cezası)", noText:"Oyuncuyu Koru (-12 Hoca Güveni, +4 Moral)",
+    applyYes: (t) => {
+      const hov = (t.squad||[]).find(p=>p.tier==="A" && p.pers==="Hovarda");
+      let fine = 0.5;
+      if (hov) {
+        fine = +((hov.wage||0.3) * 2).toFixed(2);
+        hov.tier = "RES";
+        hov.suspended = 2;
+      }
+      t.budget = +(t.budget + fine).toFixed(2);
+      t.morale = Math.max(15, t.morale - 8);
+      t.trust = Math.min(100, (t.trust??75) + 8);
+      return `${t.name} başkanı disiplini seçti: ${hov ? hov.name : 'Oyuncu'} 2 hafta kadro dışı bırakıldı ve ${fine} M€ maaş cezası kesildi!`;
+    },
     applyNo: (t) => { t.trust = Math.max(10, (t.trust??75)-12); t.morale = Math.min(100, t.morale+4); return `${t.name} başkanı yıldız oyuncusuna sahip çıktı; teknik direktör küplere bindi!`; }
   },
   {
@@ -129,10 +142,12 @@ function buildIntelReport(t) {
   const sq = t.squad || [];
   const haters = sq.filter(p => getCoachRel(c, p).score < 0);
   const injured = sq.filter(p => (p.injury||0) > 0);
+  const susp = sq.filter(p => (p.suspended||0) > 0);
   const expiring = sq.filter(p => p.tier === "A" && (p.contract??2) <= 1);
   const lines = [];
   if (haters.length) lines.push(`⚠️ <b>Hoca Krizi:</b> ${c.name}, ${haters.map(x=>x.name).slice(0,2).join(", ")} ile hiç anlaşamıyor.`);
   else lines.push(`✅ <b>Soyunma Odası:</b> ${c.name} ile kadro arasında ciddi bir kriz yok.`);
+  if (susp.length) lines.push(`⛔ <b>Kadro Dışı:</b> ${susp.map(x=>`${x.name} (${x.suspended} hf)`).join(", ")} rezervde cezalı.`);
   if (injured.length) lines.push(`🏥 <b>Revir Raporu:</b> ${injured.map(x=>`${x.name} (${x.injury} hf)`).join(", ")} sakat.`);
   if (expiring.length) lines.push(`⏳ <b>Sözleşme Uyarısı:</b> ${expiring.map(x=>x.name).slice(0,2).join(", ")} son yılına girdi!`);
   return lines.join("<br>");
