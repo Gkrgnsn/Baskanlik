@@ -191,9 +191,25 @@ $('bSim').onclick = async () => {
       const a = teams[m.h], b = teams[m.a];
       if (!a || !b) return;
       let gA, gB, scA = [], scB = [];
-      if (liveRes && myMatchObj && m.h === myMatchObj.h && m.a === myMatchObj.a) {
+        if (liveRes && myMatchObj && m.h === myMatchObj.h && m.a === myMatchObj.a) {
         gA = liveRes.gA; gB = liveRes.gB; scA = liveRes.scA || []; scB = liveRes.scB || [];
         if (liveRes.cost > 0 && teams[myTidNow]) teams[myTidNow].budget = +(teams[myTidNow].budget - liveRes.cost).toFixed(1);
+        (liveRes.penalties || []).forEach(pn => {
+          const tm = teams[pn.teamId];
+          const pl = (tm?.squad || []).find(x => x.id === pn.playerId || x.name === pn.name);
+          if (pl) {
+            pl.suspended = (pl.suspended || 0) + pn.games;
+            pl.tier = 'RES';
+            logs.push(`🟥 DİSİPLİN CEZASI: ${pn.name} (${tm.name}) — ${pn.reason} nedeniyle ${pn.games} maç men edildi!`);
+          }
+        });
+        (liveRes.pfdkFines || []).forEach(fn => {
+          const tm = teams[fn.teamId];
+          if (tm) {
+            tm.budget = +(tm.budget - fn.amount).toFixed(1);
+            logs.push(`⚖️ PFDK SEVKİ: ${tm.name} kulübüne ${fn.name} müdahalesi yüzünden -${fn.amount} M€ para cezası kesildi!`);
+          }
+        });
       } else {
         const res = simSingleMatch(a, b);
         gA = res.gA; gB = res.gB;
