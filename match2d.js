@@ -32,7 +32,7 @@ async function fetchAIMatchText(prompt, fallback) {
   try {
     const ctrl = new AbortController();
     const tid = setTimeout(() => ctrl.abort(), 3000);
-    const url = "https://pollinations.ai" + encodeURIComponent(prompt + " (Tek kısa Türkçe cümle yaz)");
+    const url = ["https://", "text.pollinations", ".ai/"].join("") + encodeURIComponent(prompt + " (Tek kısa Türkçe cümle yaz)");
     const res = await fetch(url, { signal: ctrl.signal });
     clearTimeout(tid);
     if (res.ok) {
@@ -67,7 +67,7 @@ function renderLiveRoster() {
   const box = $('liveRosterBox');
   if (!box || !m2dState) return;
   const st = m2dState;
-  const mkCol = (list, col) => list.map(p => {
+  const mkCol = (list) => list.map(p => {
     const ic = p.red ? '🟥' : (p.yellow ? '🟨' : (p.goals > 0 ? `⚽${p.goals}` : ''));
     const rCol = p.rating >= 7.8 ? '#34d399' : (p.rating < 6.0 ? '#f87171' : '#e2e8f0');
     return `<div style="display:flex;justify-content:space-between;font-size:10px;padding:2px 0;opacity:${p.red?0.4:1};border-bottom:1px solid rgba(148,163,184,.1)">
@@ -76,8 +76,8 @@ function renderLiveRoster() {
     </div>`;
   }).join('');
   box.innerHTML = `<div class="g2" style="gap:8px;background:var(--dark);padding:8px;border-radius:10px;border:1px solid var(--line)">
-    <div><div style="font-size:10px;font-weight:800;color:${st.homeCol};margin-bottom:3px">${st.h.name}</div>${mkCol(st.hPl, st.homeCol)}</div>
-    <div><div style="font-size:10px;font-weight:800;color:${st.awayCol};margin-bottom:3px">${st.a.name}</div>${mkCol(st.aPl, st.awayCol)}</div>
+    <div><div style="font-size:10px;font-weight:800;color:${st.homeCol};margin-bottom:3px">${st.h.name}</div>${mkCol(st.hPl)}</div>
+    <div><div style="font-size:10px;font-weight:800;color:${st.awayCol};margin-bottom:3px">${st.a.name}</div>${mkCol(st.aPl)}</div>
   </div>`;
 }
 
@@ -225,34 +225,26 @@ function showPostMatchReport() {
     `📰 MANŞET: ${st.h.name} - ${st.a.name} MÜCADELESİNDE SON DÜDÜK (${st.sH}-${st.sA})!`
   ).then(hl => { if ($('aiHeadlineBox')) $('aiHeadlineBox').innerHTML = `📰 <b>${hl}</b>`; });
 }
+
 function handleTacticsAndSubs(isSkip) {
   const st = m2dState;
   st.hPl.forEach((p, i) => { if (i > 0 && !p.red) p.stam = Math.max(35, p.stam - 0.5); });
   st.aPl.forEach((p, i) => { if (i > 0 && !p.red) p.stam = Math.max(35, p.stam - 0.5); });
 
-  // İki AI Hocanın Farklı Dakikalardaki Gerçek Taktik Savaşı
   [['H', st.h, st.hPl, st.hMeta, st.sH, st.sA, 1], ['A', st.a, st.aPl, st.aMeta, st.sA, st.sH, -1]].forEach(([side, tm, list, meta, myG, oppG, dir]) => {
     const redCount = list.filter(p => p.red).length;
-    // Kırmızı kart görülürse hoca anında taktik değiştirip 10 kişi savunmaya çekilir
     if (redCount > 0 && !meta.tacticDone) {
-      meta.tacticDone = true;
-      st.mom -= dir * 8;
+      meta.tacticDone = true; st.mom -= dir * 8;
       if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#f59e0b">🧠 <b>${m2dMin}' AI Hoca (${meta.coach.name}):</b> 10 kişi kalınca forveti orta sahaya çekip ${tm.name} takımını kompakt savunmaya aldı!</div>` + $('mEventsLog').innerHTML;
     }
-    // Geride olan hoca 62-68 arası çift forvete döner
     if (m2dMin === (side === 'H' ? 63 : 67) && myG < oppG && !meta.tacticDone) {
-      meta.tacticDone = true;
-      st.mom += dir * 11;
+      meta.tacticDone = true; st.mom += dir * 11;
       if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#38bdf8">🔥 <b>${m2dMin}' AI Taktik Savaşı (${meta.coach.name}):</b> ${tm.name} geride olduğu için risk alıp ön alan baskısına geçti!</div>` + $('mEventsLog').innerHTML;
     }
-    // Önde olan savunmacı hoca 76-81 arası orta sahayı kilitler
     if (m2dMin === (side === 'H' ? 76 : 80) && myG > oppG && meta.coach.def >= 2 && !meta.tacticDone) {
-      meta.tacticDone = true;
-      st.mom += dir * 6;
+      meta.tacticDone = true; st.mom += dir * 6;
       if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#34d399">🛡️ <b>${m2dMin}' AI Taktik Savaşı (${meta.coach.name}):</b> ${tm.name} skoru korumak için 5'li savunma bloğuna döndü!</div>` + $('mEventsLog').innerHTML;
     }
-
-    // Her AI hoca kendi yorulan oyuncusuna göre farklı dakikalarda değişiklik yapar
     const subMins = side === 'H' ? [56, 69, 81] :;
     if (subMins.includes(m2dMin) && meta.subsUsed < 3 && meta.bench.length > 0) {
       const subIn = meta.bench.shift();
@@ -260,8 +252,7 @@ function handleTacticsAndSubs(isSkip) {
       if (tiredIdx) {
         const outName = list[tiredIdx].name;
         list[tiredIdx].name = subIn.name.split(' ').pop();
-        list[tiredIdx].fullName = subIn.name;
-        list[tiredIdx].id = subIn.id;
+        list[tiredIdx].fullName = subIn.name; list[tiredIdx].id = subIn.id;
         list[tiredIdx].stam = 100; list[tiredIdx].rating = 6.5; list[tiredIdx].yellow = false; list[tiredIdx].goals = 0;
         meta.subsUsed++;
         if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#c084fc">🔄 <b>${m2dMin}' Değişiklik (${tm.name}):</b> ${outName} çıktı, <b>${list[tiredIdx].name}</b> oyuna girdi!</div>` + $('mEventsLog').innerHTML;
@@ -292,7 +283,6 @@ function stepLiveMatch(isSkip) {
   const atkTeam = isHomeAtk ? st.h : st.a, defTeam = isHomeAtk ? st.a : st.h;
   const atkPl = isHomeAtk ? st.hPl : st.aPl, defPl = isHomeAtk ? st.aPl : st.hPl;
 
-  // Faul, Sarı Kart, Direkt Kırmızı & PFDK Sevk Sistemi
   if (roll < 0.055 * st.ref.cardMod) {
     if (isHomeAtk) st.foulsA++; else st.foulsH++;
     const activeDef = defPl.filter((p, idx) => idx > 0 && !p.red);
@@ -325,7 +315,6 @@ function stepLiveMatch(isSkip) {
     }
   }
 
-  // Gerçekçi Skor & Sürpriz Direnci Motoru
   if (roll > 0.885) {
     const styles = ['WING', 'THROUGH', 'COUNTER', 'DRIBBLE', 'CORNER', 'FREEKICK', 'PENALTY'];
     const weights =;
@@ -374,10 +363,7 @@ function applyLiveOutcome(hl, isSkip) {
     if (hl.scorerObj) { hl.scorerObj.goals++; hl.scorerObj.rating = Math.min(9.9, hl.scorerObj.rating + 1.15); }
     st.goalLog.push({ min: hl.min, name: hl.scorer, side: hl.side, team: tName, tag });
     st.netShake = 20;
-    if (!isSkip) {
-      playSFX('goal');
-      renderLiveRoster();
-    }
+    if (!isSkip) { playSFX('goal'); renderLiveRoster(); }
     $('mScoreBoard').innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
       <span style="color:${st.homeCol};font-size:13.5px;font-weight:800">● ${st.h.name}</span>
       <span style="font-size:20px;background:#070d19;padding:3px 14px;border-radius:8px;border:1px solid #34d399">${st.sH} - ${st.sA}</span>
@@ -397,8 +383,7 @@ function applyLiveOutcome(hl, isSkip) {
   } else if (hl.outcome === 'POST') {
     if (hl.scorerObj) hl.scorerObj.rating = Math.min(9.9, hl.scorerObj.rating + 0.25);
     if (!isSkip) {
-      playSFX('post');
-      renderLiveRoster();
+      playSFX('post'); renderLiveRoster();
       $('mEventsLog').innerHTML = `<div class="log" style="color:#f59e0b">💥 <b>${hl.min}' DİREKTEN DÖNDÜ!</b> ${tName} (${hl.scorer}) muhteşem vurdu, top üst direkten oyun alanına geri döndü!</div>` + $('mEventsLog').innerHTML;
     }
   } else {
@@ -419,30 +404,22 @@ function launchAttackClip(hl) {
   st.wall = [];
 
   if (hl.style === 'CORNER') {
-    winger.x = goalX - dir * 4; winger.y = 16;
-    striker.x = goalX - dir * 32; striker.y = 135;
-    mid.x = goalX - dir * 55; mid.y = 110;
-    def[1].x = goalX - dir * 24; def[1].y = 118;
-    def[2].x = goalX - dir * 28; def[2].y = 148;
-    st.holder = winger;
+    winger.x = goalX - dir * 4; winger.y = 16; striker.x = goalX - dir * 32; striker.y = 135;
+    mid.x = goalX - dir * 55; mid.y = 110; def[1].x = goalX - dir * 24; def[1].y = 118;
+    def[2].x = goalX - dir * 28; def[2].y = 148; st.holder = winger;
   } else if (hl.style === 'FREEKICK') {
-    striker.x = goalX - dir * 88; striker.y = 122;
-    mid.x = striker.x - dir * 15; mid.y = 145;
+    striker.x = goalX - dir * 88; striker.y = 122; mid.x = striker.x - dir * 15; mid.y = 145;
     winger.x = goalX - dir * 42; winger.y = 160;
     for (let w = 0; w < 4; w++) st.wall.push({ x: goalX - dir * 54, y: 116 + w * 10 });
     st.holder = striker;
   } else if (hl.style === 'PENALTY') {
-    striker.x = goalX - dir * 46; striker.y = 135;
-    mid.x = 220; mid.y = 135; winger.x = 220; winger.y = 95;
+    striker.x = goalX - dir * 46; striker.y = 135; mid.x = 220; mid.y = 135; winger.x = 220; winger.y = 95;
     st.holder = striker;
   } else {
     const startX = hl.style === 'COUNTER' ? (220 - dir * 85) : (220 - dir * 25);
-    mid.x = startX; mid.y = 135;
-    winger.x = startX + dir * 45; winger.y = hl.style === 'WING' ? 42 : 112;
-    striker.x = startX + dir * 70; striker.y = 148;
-    def[1].x = goalX - dir * 60; def[1].y = 85;
-    def[2].x = goalX - dir * 48; def[2].y = 135;
-    def[3].x = goalX - dir * 60; def[3].y = 185;
+    mid.x = startX; mid.y = 135; winger.x = startX + dir * 45; winger.y = hl.style === 'WING' ? 42 : 112;
+    striker.x = startX + dir * 70; striker.y = 148; def[1].x = goalX - dir * 60; def[1].y = 85;
+    def[2].x = goalX - dir * 48; def[2].y = 135; def[3].x = goalX - dir * 60; def[3].y = 185;
     st.holder = mid;
   }
 
@@ -461,36 +438,23 @@ function updateActiveClip() {
   const isSetPiece = ['CORNER', 'FREEKICK', 'PENALTY'].includes(hl.style);
 
   if (!isSetPiece) {
-    def[1].x += ((striker.x - dir * 14) - def[1].x) * 0.06;
-    def[1].y += ((striker.y - 12) - def[1].y) * 0.06;
-    def[2].x += ((st.ball.x + dir * 18) - def[2].x) * 0.05;
-    def[2].y += (st.ball.y - def[2].y) * 0.05;
+    def[1].x += ((striker.x - dir * 14) - def[1].x) * 0.06; def[1].y += ((striker.y - 12) - def[1].y) * 0.06;
+    def[2].x += ((st.ball.x + dir * 18) - def[2].x) * 0.05; def[2].y += (st.ball.y - def[2].y) * 0.05;
   }
 
   if (isSetPiece && cl.phase === 0) {
-    if (cl.timer >= 26) {
-      cl.phase = 3; cl.timer = 0; st.holder = striker;
-      cl.shotTargetY = hl.outcome === 'GOAL' ? (120 + Math.random()*30) : (hl.outcome === 'POST' ? 112 : 135);
-      applyLiveOutcome(hl, false);
-    }
+    if (cl.timer >= 26) { cl.phase = 3; cl.timer = 0; st.holder = striker; cl.shotTargetY = hl.outcome === 'GOAL' ? (120 + Math.random()*30) : (hl.outcome === 'POST' ? 112 : 135); applyLiveOutcome(hl, false); }
   } else if (cl.phase === 0) {
-    mid.x += dir * (hl.style === 'COUNTER' ? 2.4 : 1.5);
-    winger.x += dir * 2.5; striker.x += dir * 2.1;
+    mid.x += dir * (hl.style === 'COUNTER' ? 2.4 : 1.5); winger.x += dir * 2.5; striker.x += dir * 2.1;
     st.ball.x = mid.x; st.ball.y = mid.y;
     if (cl.timer >= 22) { cl.phase = 1; cl.timer = 0; st.holder = winger; }
   } else if (cl.phase === 1) {
-    winger.x += dir * 2.3; striker.x += dir * 1.9;
-    striker.y += (135 - striker.y) * 0.08;
+    winger.x += dir * 2.3; striker.x += dir * 1.9; striker.y += (135 - striker.y) * 0.08;
     st.ball.x += (winger.x - st.ball.x) * 0.25; st.ball.y += (winger.y - st.ball.y) * 0.25;
     if (cl.timer >= 24) { cl.phase = 2; cl.timer = 0; st.holder = striker; }
   } else if (cl.phase === 2) {
-    striker.x += dir * 1.3;
-    st.ball.x += (striker.x - st.ball.x) * 0.3; st.ball.y += (striker.y - st.ball.y) * 0.3;
-    if (cl.timer >= 16) {
-      cl.phase = 3; cl.timer = 0;
-      cl.shotTargetY = hl.outcome === 'GOAL' ? (120 + Math.random()*30) : (hl.outcome === 'POST' ? 112 : 135);
-      applyLiveOutcome(hl, false);
-    }
+    striker.x += dir * 1.3; st.ball.x += (striker.x - st.ball.x) * 0.3; st.ball.y += (striker.y - st.ball.y) * 0.3;
+    if (cl.timer >= 16) { cl.phase = 3; cl.timer = 0; cl.shotTargetY = hl.outcome === 'GOAL' ? (120 + Math.random()*30) : (hl.outcome === 'POST' ? 112 : 135); applyLiveOutcome(hl, false); }
   } else if (cl.phase === 3) {
     const tx = hl.outcome === 'GOAL' ? (goalX + dir * 6) : (hl.outcome === 'POST' ? (goalX - dir * 18) : (gk.x - dir * 4));
     st.ball.x += (tx - st.ball.x) * 0.28;
@@ -499,11 +463,9 @@ function updateActiveClip() {
     gk.y += ((hl.outcome === 'GOAL' ? (270 - cl.shotTargetY) : cl.shotTargetY) - gk.y) * 0.16;
     if (cl.timer >= 32) {
       st.activeClip = null; st.wall = [];
-      st.hPl.forEach(p => { p.x = p.bx; p.y = p.by; });
-      st.aPl.forEach(p => { p.x = p.bx; p.y = p.by; });
+      st.hPl.forEach(p => { p.x = p.bx; p.y = p.by; }); st.aPl.forEach(p => { p.x = p.bx; p.y = p.by; });
       st.ball.x = 220; st.ball.y = 135; st.ball.trail = [];
-      setHighlightView(false);
-      renderLiveRoster();
+      setHighlightView(false); renderLiveRoster();
       if (m2dMin >= m2dMaxMin) showPostMatchReport();
     }
   }
@@ -515,60 +477,28 @@ function renderFM2D() {
   const cv = $('pitchCanvas');
   if (!cv || !m2dState || cv.classList.contains('hid')) return;
   const ctx = cv.getContext('2d'), st = m2dState;
-
   ctx.clearRect(0, 0, 440, 270);
-  for (let i = 0; i < 12; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
-    ctx.fillRect(i * (440/12), 0, (440/12) + 1, 270);
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
-  ctx.strokeRect(14, 12, 412, 246);
+  for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d'; ctx.fillRect(i * (440/12), 0, (440/12) + 1, 270); }
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2; ctx.strokeRect(14, 12, 412, 246);
   ctx.beginPath(); ctx.moveTo(220, 12); ctx.lineTo(220, 258); ctx.stroke();
   ctx.beginPath(); ctx.arc(220, 135, 34, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeRect(14, 72, 54, 126); ctx.strokeRect(372, 72, 54, 126);
-
-  const shake = st.netShake > 0 ? Math.sin(st.netShake * 1.5) * 3 : 0;
-  if (st.netShake > 0) st.netShake--;
-  ctx.fillStyle = 'rgba(255,255,255,0.28)';
-  ctx.fillRect(4 + shake, 112, 10, 46); ctx.fillRect(426 + shake, 112, 10, 46);
+  const shake = st.netShake > 0 ? Math.sin(st.netShake * 1.5) * 3 : 0; if (st.netShake > 0) st.netShake--;
+  ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(4 + shake, 112, 10, 46); ctx.fillRect(426 + shake, 112, 10, 46);
   ctx.strokeStyle = '#fff'; ctx.strokeRect(4 + shake, 112, 10, 46); ctx.strokeRect(426 + shake, 112, 10, 46);
-
-  st.wall.forEach(w => {
-    ctx.beginPath(); ctx.arc(w.x, w.y, 6.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
-  });
-
+  st.wall.forEach(w => { ctx.beginPath(); ctx.arc(w.x, w.y, 6.5, 0, Math.PI * 2); ctx.fillStyle = '#ef4444'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); });
   const drawPlayers = (list, col) => {
     list.forEach((p, i) => {
       if (p.red) return;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 7.5, 3, 0, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
-      ctx.beginPath(); ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2);
-      ctx.fillStyle = i === 0 ? '#f59e0b' : col; ctx.fill();
-      ctx.strokeStyle = st.holder === p ? '#fef08a' : (p.yellow ? '#facc15' : '#0f172a');
-      ctx.lineWidth = st.holder === p ? 2.5 : 1.5; ctx.stroke();
-      ctx.fillStyle = col === '#f8fafc' ? '#0f172a' : '#ffffff';
-      ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(p.num, p.x, p.y + 3);
-      if (st.holder === p || i === 9 || i === 8) {
-        ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.fillRect(p.x - 24, p.y - 20, 48, 10);
-        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 7.5px sans-serif';
-        ctx.fillText(p.name, p.x, p.y - 12.5);
-      }
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + 6, 7.5, 3, 0, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 8.5, 0, Math.PI * 2); ctx.fillStyle = i === 0 ? '#f59e0b' : col; ctx.fill();
+      ctx.strokeStyle = st.holder === p ? '#fef08a' : (p.yellow ? '#facc15' : '#0f172a'); ctx.lineWidth = st.holder === p ? 2.5 : 1.5; ctx.stroke();
+      ctx.fillStyle = col === '#f8fafc' ? '#0f172a' : '#ffffff'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(p.num, p.x, p.y + 3);
+      if (st.holder === p || i === 9 || i === 8) { ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.fillRect(p.x - 24, p.y - 20, 48, 10); ctx.fillStyle = '#fef08a'; ctx.font = 'bold 7.5px sans-serif'; ctx.fillText(p.name, p.x, p.y - 12.5); }
     });
   };
-
-  drawPlayers(st.hPl, st.homeCol);
-  drawPlayers(st.aPl, st.awayCol);
-
-  st.ball.trail.forEach((pt, idx) => {
-    ctx.beginPath(); ctx.arc(pt.x, pt.y, (idx + 1) * 0.5, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${(idx + 1) * 0.06})`; ctx.fill();
-  });
-  ctx.beginPath(); ctx.arc(st.ball.x, st.ball.y, 4.5, 0, Math.PI * 2);
-  ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke();
-
-  ctx.fillStyle = 'rgba(7,13,25,0.88)'; ctx.fillRect(14, 240, 412, 18);
-  ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(st.banner, 220, 252);
+  drawPlayers(st.hPl, st.homeCol); drawPlayers(st.aPl, st.awayCol);
+  st.ball.trail.forEach((pt, idx) => { ctx.beginPath(); ctx.arc(pt.x, pt.y, (idx + 1) * 0.5, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,255,255,${(idx + 1) * 0.06})`; ctx.fill(); });
+  ctx.beginPath(); ctx.arc(st.ball.x, st.ball.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#000'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.fillStyle = 'rgba(7,13,25,0.88)'; ctx.fillRect(14, 240, 412, 18); ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(st.banner, 220, 252);
 }
