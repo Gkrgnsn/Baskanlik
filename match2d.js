@@ -103,12 +103,15 @@ function startLiveMatch2D(homeTeam, awayTeam, userTid, onFinish) {
   const ref = refs[Math.floor(Math.random()*refs.length)];
 
   const mkTeam = (team, isHome) => {
-    const slots = [[24,135],[95,38],[95,100],[95,170],[95,232],[185,55],[185,135],[185,215],[285,40],[295,135],[285,230]];
+    const slots = new Array(
+      new Array(24,135), new Array(95,38), new Array(95,100), new Array(95,170), new Array(95,232),
+      new Array(185,55), new Array(185,135), new Array(185,215), new Array(285,40), new Array(295,135), new Array(285,230)
+    );
     const sq = (team.squad || []).filter(p => p.tier === 'A' && !(p.injury > 0) && !(p.suspended > 0));
     const starters = sq.slice(0, 11), bench = sq.slice(11, 16);
-    const players = slots.map(([x, y], i) => ({
-      x: isHome ? x : 440 - x, y: isHome ? y : 270 - y,
-      bx: isHome ? x : 440 - x, by: isHome ? y : 270 - y,
+    const players = slots.map((pt, i) => ({
+      x: isHome ? pt[0] : 440 - pt[0], y: isHome ? pt[1] : 270 - pt[1],
+      bx: isHome ? pt[0] : 440 - pt[0], by: isHome ? pt[1] : 270 - pt[1],
       num: i + 1, id: starters[i]?.id, pos: starters[i]?.pos || 'OS',
       name: (starters[i]?.name || `#${i+1}`).split(' ').pop(),
       fullName: starters[i]?.name || `Oyuncu #${i+1}`,
@@ -231,7 +234,12 @@ function handleTacticsAndSubs(isSkip) {
   st.hPl.forEach((p, i) => { if (i > 0 && !p.red) p.stam = Math.max(35, p.stam - 0.5); });
   st.aPl.forEach((p, i) => { if (i > 0 && !p.red) p.stam = Math.max(35, p.stam - 0.5); });
 
-  [['H', st.h, st.hPl, st.hMeta, st.sH, st.sA, 1], ['A', st.a, st.aPl, st.aMeta, st.sA, st.sH, -1]].forEach(([side, tm, list, meta, myG, oppG, dir]) => {
+  const sides = new Array(
+    new Array('H', st.h, st.hPl, st.hMeta, st.sH, st.sA, 1),
+    new Array('A', st.a, st.aPl, st.aMeta, st.sA, st.sH, -1)
+  );
+  sides.forEach(item => {
+    const side = item[0], tm = item[1], list = item[2], meta = item[3], myG = item[4], oppG = item[5], dir = item[6];
     const redCount = list.filter(p => p.red).length;
     if (redCount > 0 && !meta.tacticDone) {
       meta.tacticDone = true; st.mom -= dir * 8;
@@ -245,7 +253,7 @@ function handleTacticsAndSubs(isSkip) {
       meta.tacticDone = true; st.mom += dir * 6;
       if (!isSkip) $('mEventsLog').innerHTML = `<div class="log" style="color:#34d399">🛡️ <b>${m2dMin}' AI Taktik Savaşı (${meta.coach.name}):</b> ${tm.name} skoru korumak için 5'li savunma bloğuna döndü!</div>` + $('mEventsLog').innerHTML;
     }
-    const subMins = side === 'H' ? [56, 69, 81] :;
+    const subMins = side === 'H' ? new Array(56, 69, 81) : new Array(60, 72, 84);
     if (subMins.includes(m2dMin) && meta.subsUsed < 3 && meta.bench.length > 0) {
       const subIn = meta.bench.shift();
       const tiredIdx = list.map((p, idx) => ({ p, idx })).filter(x => x.idx > 0 && !x.p.red).sort((a, b) => a.p.stam - b.p.stam)[0]?.idx;
@@ -316,8 +324,8 @@ function stepLiveMatch(isSkip) {
   }
 
   if (roll > 0.885) {
-    const styles = ['WING', 'THROUGH', 'COUNTER', 'DRIBBLE', 'CORNER', 'FREEKICK', 'PENALTY'];
-    const weights =;
+    const styles = new Array('WING', 'THROUGH', 'COUNTER', 'DRIBBLE', 'CORNER', 'FREEKICK', 'PENALTY');
+    const weights = new Array(22, 22, 16, 18, 10, 8, 4);
     let rW = Math.random() * 100, style = 'THROUGH';
     for (let i = 0; i < styles.length; i++) { rW -= weights[i]; if (rW <= 0) { style = styles[i]; break; } }
 
@@ -401,7 +409,7 @@ function launchAttackClip(hl) {
   const dir = isH ? 1 : -1, goalX = isH ? 426 : 14;
   const mid = atk[6], winger = atk[8], striker = atk[9], gk = def[0];
   striker.name = hl.scorer.split(' ').pop();
-  st.wall = [];
+  st.wall = new Array();
 
   if (hl.style === 'CORNER') {
     winger.x = goalX - dir * 4; winger.y = 16; striker.x = goalX - dir * 32; striker.y = 135;
@@ -424,7 +432,7 @@ function launchAttackClip(hl) {
   }
 
   gk.x = isH ? 416 : 24; gk.y = 135;
-  st.ball.x = st.holder.x; st.ball.y = st.holder.y; st.ball.trail = [];
+  st.ball.x = st.holder.x; st.ball.y = st.holder.y; st.ball.trail = new Array();
   const labelMap = { CORNER:'🚩 KORNER ORGANİZASYONU!', FREEKICK:'🌀 TEHLİKELİ FRİKİK!', PENALTY:'🎯 PENALTI VURUŞU!', COUNTER:'⚡ HIZLI KONTRATAK!' };
   st.banner = `🎥 ÖNEMLİ POZİSYON: ${labelMap[hl.style] || 'TEHLİKELİ ATAK!'} (${hl.scorer})`;
   st.activeClip = { hl, phase: 0, timer: 0, mid, winger, striker, gk, def, goalX, dir };
@@ -435,7 +443,7 @@ function updateActiveClip() {
   if (!cl) return;
   cl.timer++;
   const { mid, winger, striker, gk, def, goalX, dir, hl } = cl;
-  const isSetPiece = ['CORNER', 'FREEKICK', 'PENALTY'].includes(hl.style);
+  const isSetPiece = hl.style === 'CORNER' || hl.style === 'FREEKICK' || hl.style === 'PENALTY';
 
   if (!isSetPiece) {
     def[1].x += ((striker.x - dir * 14) - def[1].x) * 0.06; def[1].y += ((striker.y - 12) - def[1].y) * 0.06;
@@ -462,9 +470,9 @@ function updateActiveClip() {
     st.ball.y += ((cl.shotTargetY + curveOffset) - st.ball.y) * 0.28;
     gk.y += ((hl.outcome === 'GOAL' ? (270 - cl.shotTargetY) : cl.shotTargetY) - gk.y) * 0.16;
     if (cl.timer >= 32) {
-      st.activeClip = null; st.wall = [];
+      st.activeClip = null; st.wall = new Array();
       st.hPl.forEach(p => { p.x = p.bx; p.y = p.by; }); st.aPl.forEach(p => { p.x = p.bx; p.y = p.by; });
-      st.ball.x = 220; st.ball.y = 135; st.ball.trail = [];
+      st.ball.x = 220; st.ball.y = 135; st.ball.trail = new Array();
       setHighlightView(false); renderLiveRoster();
       if (m2dMin >= m2dMaxMin) showPostMatchReport();
     }
